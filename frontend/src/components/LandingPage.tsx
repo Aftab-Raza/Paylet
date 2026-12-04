@@ -1,9 +1,9 @@
 import BrandMark from "./BrandMark";
 import { useState } from "react";
-import { ArrowDownLeft, ArrowRight, BarChart3, Check, ChevronRight, LayoutDashboard, LogIn, LogOut, Plus, ReceiptText, ShieldCheck, Users, Wallet } from "lucide-react";
+import { ArrowDownLeft, ArrowRight, BarChart3, Check, ChevronRight, LayoutDashboard, LogIn, LogOut, Menu, Plus, ReceiptText, ShieldCheck, Users, Wallet } from "lucide-react";
 import type { User } from "../lib/api";
 import "./landing.css";
-import ThemeToggle from "./ThemeToggle";
+
 import Testimonials from "./Testimonials";
 import CommunityCount from "./CommunityCount";
 import ReceiptPreview from "./ReceiptPreview";
@@ -30,14 +30,28 @@ export default function LandingPage({ user, checking, sessionError, onLogin, onR
       <a className="brand" href="/" aria-label="Paylet home"><BrandMark /><span>Paylet.</span></a>
       <nav className="landing-nav" aria-label="Main navigation"><a href="#about">About</a><a href="#privacy">Privacy</a></nav>
       <div className="landing-account">
-        <ThemeToggle />
-        {user ? <><button className="button button-primary" onClick={onDashboard}><LayoutDashboard size={17} /> Dashboard</button><button className="button button-outline" onClick={() => void onLogout()}><LogOut size={17} /> Log out</button></> : <><button className="button button-outline" disabled={checking} onClick={onLogin}><LogIn size={17} /> Log in</button><button className="button button-primary landing-signup" disabled={checking} onClick={onRegister}>Create account <ArrowRight size={17} /></button></>}
+
+        {user ? <><button className="button button-primary" onClick={onDashboard}><LayoutDashboard size={17} /> Dashboard</button><button className="button button-outline landing-logout" onClick={() => void onLogout()}><LogOut size={17} /> Log out</button></> : <><button className="button button-outline" disabled={checking} onClick={onLogin}><LogIn size={17} /> Log in</button><button className="button button-primary landing-signup" disabled={checking} onClick={onRegister}>Create account <ArrowRight size={17} /></button></>}
       </div>
+      <details className="landing-mobile-menu"
+        onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false; }}
+        onKeyDown={event => {
+          if (event.key === "Escape") {
+            event.currentTarget.open = false;
+            event.currentTarget.querySelector("summary")?.focus();
+          }
+        }}>
+        <summary aria-label="Navigation menu"><Menu size={21} /></summary>
+        <nav aria-label="Mobile navigation" onClick={event => { event.currentTarget.closest("details")!.open = false; }}>
+          <a href="#about">About</a><a href="#privacy">Privacy</a>
+          {user && <button onClick={() => void onLogout()}>Log out</button>}
+        </nav>
+      </details>
     </div></header>
     {sessionError && <div className="landing-width landing-session" role="alert">{sessionError} <button className="button button-outline" onClick={() => window.location.reload()}>Retry</button></div>}
     <main id="landing-main">
       <section className="landing-hero editorial-hero" aria-labelledby="landing-title">
-        <HeroMoneyFlow/>
+
         <div className="editorial-hero-inner landing-width">
           <div className="editorial-hero-copy">
             <h1 id="landing-title">Every expense<br/>in its place</h1>
@@ -51,6 +65,7 @@ export default function LandingPage({ user, checking, sessionError, onLogin, onR
           </div>
           <div className="editorial-community"><CommunityCount refreshKey={communityRefresh}/></div>
         </div>
+        <HeroMoneyFlow/>
       </section>
       <div className="landing-hero-benefits landing-clean-benefits"><span><Check size={15}/>No bank connection</span><span><Check size={15}/>Your records stay private</span><a href="#about">Explore Paylet <ChevronRight size={15}/></a></div>
       <div className="landing-band landing-feature-band" id="about"><section className="landing-about landing-width">
