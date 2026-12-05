@@ -221,3 +221,8 @@
     & .landing-sharing-story { padding-top: 0; }
   }
 }
+
+/* A pinned receipt needs a stationary ancestor for the duration of its scene. */
+.landing-editorial #landing-main > .landing-feature-band:has(.pin-spacer) {
+  animation: none;
+}

@@ -1,5 +1,5 @@
 import BrandMark from "./BrandMark";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowDownLeft, ArrowRight, BarChart3, Check, ChevronRight, LayoutDashboard, LogIn, LogOut, Menu, Plus, ReceiptText, ShieldCheck, Users, Wallet } from "lucide-react";
 import type { User } from "../lib/api";
 import "./landing.css";
@@ -24,7 +24,22 @@ type Props = {
 
 export default function LandingPage({ user, checking, sessionError, onLogin, onRegister, onDashboard, onLogout }: Props) {
   const [communityRefresh, setCommunityRefresh] = useState(0);
-  return <div className="landing-page landing-editorial">
+  const landingRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = landingRef.current;
+    if (!root) return;
+    let disposed = false;
+    let cleanup: (() => void) | undefined;
+    void import("./landingScroll").then(({ animateLanding }) => {
+      if (!disposed) cleanup = animateLanding(root);
+    }).catch(() => { /* The page remains readable if the animation chunk cannot load. */ });
+    return () => {
+      disposed = true;
+      cleanup?.();
+    };
+  }, []);
+
+  return <div ref={landingRef} className="landing-page landing-editorial">
     <a className="landing-skip" href="#landing-main">Skip to content</a>
     <header className="landing-header"><div className="landing-header-inner landing-width">
       <a className="brand" href="/" aria-label="Paylet home"><BrandMark /><span>Paylet.</span></a>
