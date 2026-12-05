@@ -12,6 +12,7 @@ import './components/dashboard-refresh.css'
 import './app-ui.css'
 import './components/groups-midnight.css'
 import './application-palette.css'
+import './workspace.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

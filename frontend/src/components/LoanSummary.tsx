@@ -1,7 +1,9 @@
+import { createPortal } from "react-dom";
+import { zeroExpenseTotal } from "../lib/dailyExpenseTotals";
 import { useEffect, useState } from "react";
 import { currencyLabel } from "../lib/currencyLabel";
 import { api } from "../lib/api";
-import { ArrowDownLeft, ArrowUpRight, RefreshCw } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, RefreshCw } from "./SolidIcons";
 
 type CurrencyTotal = {
   currency: string;
@@ -15,6 +17,8 @@ type CurrencyTotal = {
 };
 
 type Props = {
+  metricsHost?: HTMLElement | null;
+  defaultCurrency?: string;
   contactId?: string;
   refreshKey?: number;
   onOpenPeople?: () => void;
@@ -27,7 +31,7 @@ type Result = {
 };
 
 export default function LoanSummary({
-  contactId,
+  metricsHost, defaultCurrency, contactId,
   refreshKey = 0,
   onOpenPeople,
 }: Props) {
@@ -75,6 +79,15 @@ export default function LoanSummary({
 
   return (
     <section className="loan-summary-section">
+      {metricsHost && defaultCurrency && createPortal((["owedToYou", "youOwe"] as const).map((field) => {
+        const incoming = field === "owedToYou";
+        const Icon = incoming ? ArrowDownLeft : ArrowUpRight;
+        return <button className={"balance-metric " + (incoming ? "incoming" : "outgoing")} key={field} onClick={onOpenPeople}>
+          <p><Icon size={18}/><span>{incoming ? "They owe you" : "You owe"}</span></p>
+          {!current || current.error ? <small>{current?.error ? "Unavailable" : "Loading…"}</small> :
+            current.totals.length ? current.totals.map(t => <strong key={t.currency}>{currencyLabel(t.currency)} {t[field]}</strong>) : <strong>{currencyLabel(defaultCurrency)} {zeroExpenseTotal(defaultCurrency).amount}</strong>}
+        </button>;
+      }), metricsHost)}
       <div className="loan-summary-heading">
         <div>
           <h2>

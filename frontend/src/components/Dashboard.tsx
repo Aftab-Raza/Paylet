@@ -1,3 +1,5 @@
+import DailySpending from "./DailySpending";
+import WorkspaceRail from "./WorkspaceRail";
 import MobileActions from "./MobileActions";
 import PageNavigation from "./PageNavigation";
 import BrandMark from "./BrandMark";
@@ -20,7 +22,7 @@ import SpendingChart from "./SpendingChart";
 import ExpenseCategorySelect from "./ExpenseCategorySelect";
 import { useGroupInvitations } from "../hooks/useGroupInvitations";
 import "./groups.css";
-import { CopyPlus, ArrowDownLeft, ArrowUpLeft, BarChart3, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, CircleSlash, History, LayoutDashboard, Pencil, Plus, ReceiptText, RefreshCw, Search, Sparkles, UserRound, UserPlus, Users, Wallet, Utensils, ShoppingBasket, Bus, ShoppingBag, House, HeartPulse, GraduationCap, Film, Zap } from "lucide-react";
+import { CopyPlus, ArrowDownLeft, ArrowUpLeft, BarChart3, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, CircleSlash, History, Pencil, Plus, ReceiptText, RefreshCw, Search, Sparkles, UserRound, UserPlus, Users, Wallet, Utensils, ShoppingBasket, Bus, ShoppingBag, House, HeartPulse, GraduationCap, Film, Zap } from "./SolidIcons";
 import Modal from "./Modal";
 import InvitePaylet from "./InvitePaylet";
 import { openScreen, useScreen } from "../lib/navigation";
@@ -121,6 +123,7 @@ export default function Dashboard({
     const [category, setCategory] = useState("");
     const [showVoided, setShowVoided] = useState(false);
     const [voidTarget, setVoidTarget] = useState<Expense | null>(null);
+    const [metricsHost, setMetricsHost] = useState<HTMLDivElement | null>(null);
     const groupInvites = useGroupInvitations();
 
     const [month, setMonth] = useState(
@@ -451,24 +454,27 @@ export default function Dashboard({
 
     return (
         <main className={`signed-in-page home-page${showLogs ? " monthly-logs-page" : ""}`}>
+            {!showLogs && <WorkspaceRail disabled={disabled || Boolean(draft)}/>}
             <header className="app-header">
                 <a className="brand" href="/">
                     <BrandMark />
                     <span>Paylet.</span>
                 </a>
 
+                <span className="workspace-top-title">{showLogs ? "Monthly logs" : "Overview"}</span>
                 {showLogs ? <PageNavigation onBack={() => setShowLogs(false)} disabled={disabled || Boolean(draft)}/> : <div className="dashboard-navigation"><NotificationCenter invites={groupInvites} disabled={disabled || Boolean(draft)} onOpen={(screen, groupId) => openScreen(screen, groupId ? { group: groupId } : {})}/>
                 <MobileActions menu={<div className="header-actions">{dashboardLinks}</div>}><div className="header-actions">
                     <ThemeToggle />
-                    <span className="nav-current"><LayoutDashboard size={18} /> Overview</span>
+                    <button type="button" className="workspace-account" aria-label="Open account profile" onClick={() => setShowProfile(true)} disabled={disabled || Boolean(draft)}><UserRound size={16}/>{user.displayName}</button>
                     {dashboardLinks}
                 </div></MobileActions></div>}
             </header>
 
             <section className="dashboard-page">
+                <section className="workspace-overview">
                 <div className="dashboard-heading">
                     <div>
-                        {showLogs ? <h1>Monthly expense logs</h1> : <h1>Your expenses</h1>}
+                        {showLogs ? <h1>Monthly expense logs</h1> : <><p className="dashboard-greeting">Hello, {user.displayName} 👋</p><h1>Your expenses</h1></>}
 
                         <p className="form-description">
                             {showLogs ? `${monthLabel} · All your expenses, organized by date.` : "A little clarity for your everyday spending."}
@@ -487,15 +493,6 @@ export default function Dashboard({
                         <Plus size={20} /> Add expense
                     </button>
                 </div>
-
-                {!showLogs && <nav className="quick-actions" aria-label="Quick actions">
-                    <button onClick={beginAdd} disabled={disabled || !ready}><span className="action-symbol orange"><Plus /></span><span>Add expense</span></button>
-                    <button className="dashboard-ai-shortcut" onClick={() => setShowAi(true)} disabled={disabled}><span className="action-symbol purple"><Sparkles /></span><span>AI Quick Add</span></button>
-                    <button onClick={() => setShowGroups(true)} disabled={disabled}><span className="action-symbol blue"><Users /></span><span>Split a bill</span></button>
-                    <button onClick={() => setShowPeople(true)} disabled={disabled}><span className="action-symbol green"><ArrowDownLeft /></span><span>Lend & borrow</span></button>
-                    <button onClick={() => setShowReports(true)} disabled={disabled}><span className="action-symbol blue"><BarChart3 /></span><span>Reports</span></button>
-                    <button onClick={() => setShowInvite(true)} disabled={disabled}><span className="action-symbol purple"><UserPlus /></span><span>Invite a friend</span></button>
-                </nav>}
 
                 <div className="month-toolbar">
                     <button type="button" className="button button-outline icon-button" title="Previous month" aria-label="Previous month" disabled={disabled || month === "1900-01"} onClick={() => shiftMonth(-1)}><ChevronLeft size={20} /></button>
@@ -560,8 +557,22 @@ export default function Dashboard({
                             <p><Wallet size={18} aria-hidden="true" /><span>{month === currentMonth ? "This month’s expenses" : "Month’s expenses"}</span></p>
                             {(loaded.summary.totals.length ? loaded.summary.totals : [zeroExpenseTotal(user.defaultCurrency)]).map((total, index) => <strong className="expense-total" key={`${total.currency}:${index}`}>{currencyLabel(total.currency)} {total.amount}</strong>)}
                         </article>
+                        <div className="loan-metrics" ref={setMetricsHost}/>
                     </div>
                 )}
+
+                </section>
+                {!showLogs && <div className="overview-panels">
+                    {ready && loaded && <DailySpending key={month} expenses={loaded.summary.expenses} month={month} day={expenseDate} currency={user.defaultCurrency}/>}
+                    <section className="workspace-shortcuts"><h2>Quick actions</h2><nav className="quick-actions" aria-label="Quick actions">
+                    <button onClick={beginAdd} disabled={disabled || !ready}><span className="action-symbol orange"><Plus /></span><span>Add expense</span></button>
+                    <button className="dashboard-ai-shortcut" onClick={() => setShowAi(true)} disabled={disabled}><span className="action-symbol purple"><Sparkles /></span><span>AI Quick Add</span></button>
+                    <button onClick={() => setShowGroups(true)} disabled={disabled}><span className="action-symbol blue"><Users /></span><span>Split a bill</span></button>
+                    <button onClick={() => setShowPeople(true)} disabled={disabled}><span className="action-symbol green"><ArrowDownLeft /></span><span>Lend & borrow</span></button>
+                    <button onClick={() => setShowReports(true)} disabled={disabled}><span className="action-symbol blue"><BarChart3 /></span><span>Reports</span></button>
+                    <button onClick={() => setShowInvite(true)} disabled={disabled}><span className="action-symbol purple"><UserPlus /></span><span>Invite a friend</span></button>
+                </nav></section>
+                </div>}
 
                 {draft && (
                     <Modal title={editing ? "Edit expense" : "Add expense"} busy={disabled} onClose={() => { setDraft(null); setError(""); }}>
@@ -878,7 +889,7 @@ export default function Dashboard({
                     </div>
                     </Modal>
                 )}
-                {!showLogs && <LoanSummary refreshKey={refresh} onOpenPeople={() => setShowPeople(true)} />}
+                {!showLogs && <LoanSummary metricsHost={metricsHost} defaultCurrency={user.defaultCurrency} refreshKey={refresh} onOpenPeople={() => setShowPeople(true)} />}
                 {showInvite && <InvitePaylet onClose={() => setShowInvite(false)} />}
                 {voidTarget && <Modal title="Void this expense?" busy={busy} onClose={() => { setVoidTarget(null); setError(""); }}>
                     <p><strong>{voidTarget.purpose}</strong> · {currencyLabel(voidTarget.currency)} {voidTarget.amount}</p>

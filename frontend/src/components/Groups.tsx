@@ -11,7 +11,7 @@ import GroupBills from "./GroupBills";
 import type { GroupBalance } from "./GroupBills";
 import { currencyLabel } from "../lib/currencyLabel";
 import SettlementNotifications from "./SettlementNotifications";
-import { ChevronLeft, ChevronRight, LayoutGrid, List, ChevronDown, Users, UserPlus, Mail, Plus, RefreshCw, Send } from "lucide-react";
+import { ChevronLeft, ChevronRight, LayoutGrid, List, ChevronDown, Users, UserPlus, Mail, Plus, RefreshCw, Send } from "./SolidIcons";
 import Modal from "./Modal";
 import { useHistoryParam } from "../lib/navigation";
 

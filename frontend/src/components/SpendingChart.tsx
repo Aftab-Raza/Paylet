@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BarChart3 } from "lucide-react";
+import { BarChart3 } from "./SolidIcons";
 import { currencyLabel } from "../lib/currencyLabel";
 
 type Entry = { amount: string; currency: string; category: string; date: string; voidedAt: string | null };

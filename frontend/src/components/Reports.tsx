@@ -3,7 +3,7 @@ import BrandMark from "./BrandMark";
 import { useEffect, useState } from "react";
 import { currencyLabel } from "../lib/currencyLabel";
 import { api } from "../lib/api";
-import { Download, Printer, RefreshCw } from "lucide-react";
+import { Download, Printer, RefreshCw } from "./SolidIcons";
 
 type Report = {
   month: string;

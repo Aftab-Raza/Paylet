@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useId, useRef } from "react";
 import type { ReactNode } from "react";
-import { X } from "lucide-react";
+import { X } from "./SolidIcons";
 
 type Props = {
   title: string;

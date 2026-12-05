@@ -9,7 +9,7 @@ import type { FormEvent } from "react";
 import { api } from "../lib/api";
 import LoanBook from "./LoanBook";
 import { useHistoryParam } from "../lib/navigation";
-import { Archive, RotateCcw, Pencil, Info, Check, Plus, RefreshCw, UserPlus } from "lucide-react";
+import { Archive, RotateCcw, Pencil, Info, Check, Plus, RefreshCw, UserPlus } from "./SolidIcons";
 import Modal from "./Modal";
 import InvitePaylet from "./InvitePaylet";
 import "./people-cards.css";

@@ -1,0 +1,125 @@
+/* The signed-in palette also reaches native dialogs and the sibling toast outlet. */
+:root:has(.paylet-workspace) {
+  --canvas: #f5f5f8; --panel: #fff; --inset: #f0f0f5; --ink: #181820;
+  --secondary: #555563; --line: #dcdce4; --plot: #5d43e4; --tint: #ede9ff;
+}
+:root[data-theme="dark"]:has(.paylet-workspace) {
+  --canvas: #08080d; --panel: #101015; --inset: #1c1c23; --ink: #fafafd;
+  --secondary: #b8b8c5; --line: #313139; --plot: #a696ff; --tint: #29233f;
+}
+:root[data-theme]:has(.paylet-workspace),
+:root[data-theme] .paylet-workspace :is(.signed-in-page,.pg-page.groups-refresh,.pqa) {
+  --page-bg: var(--canvas); --surface: var(--panel); --surface-alt: var(--inset);
+  --text: var(--ink); --muted: var(--secondary); --border: var(--line);
+  --purple: var(--plot); --blue-text: var(--plot); --brand-accent-text: var(--plot);
+  --theme-action: #6043db; --brand-accent: var(--theme-action); --brand-accent-soft: var(--tint);
+  --theme-action-text: white; --theme-feature: var(--inset); --theme-feature-text: var(--ink);
+  --group-accent: var(--theme-action); --group-accent-ink: white; --app-on-action: white;
+}
+.paylet-workspace { min-height: 100dvh; background: var(--canvas); color: var(--ink); }
+.paylet-workspace, .paylet-workspace :is(button,input,textarea,select,h1,h2,h3), body:has(.paylet-workspace) .success-toast {
+  font-family: "Be Vietnam Pro",sans-serif;
+}
+.paylet-icon { display:inline-flex; align-items:center; justify-content:center; flex:none; vertical-align:middle; line-height:1; font-style:normal; }
+.workspace-rail { display:none; }
+.mobile-icon-credit,.icon-credit { display:block; color:var(--secondary); font-size:.7rem; padding:14px; }
+:root[data-theme] .paylet-workspace :is(.profile-panel,.pg-panel,.pqa-card,.expense-list,.spending-chart,.loan-summary-section,.notification-panel,.paylet-modal,.summary-card),
+.daily-spend,.workspace-shortcuts {
+  border:1px solid var(--line); border-radius:16px; background:var(--panel); color:var(--ink); box-shadow:none;
+}
+:root[data-theme] .paylet-workspace :is(.app-header,.pqa-header,.pg-between:has(.page-navigation)) {
+  background:var(--panel); color:var(--ink); border-color:var(--line);
+}
+.dashboard-greeting { margin:0 0 4px; font-size:.95rem; color:var(--secondary); }
+:root[data-theme] .paylet-workspace .home-page .summary-grid {
+  grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px;
+}
+.loan-metrics { display:contents; }
+:root[data-theme] .paylet-workspace .home-page .summary-grid :is(.summary-card,.balance-metric) {
+  min-height:0; min-width:0; padding:16px; border:1px solid var(--line); border-radius:14px; background:var(--inset); color:var(--ink);
+  text-align:left; box-shadow:inset 0 0 0 4px var(--panel); display:flex; flex-direction:column; justify-content:center; gap:9px;
+}
+:root[data-theme] .paylet-workspace .home-page .summary-grid :is(p,strong,span) { margin:0; color:var(--ink); }
+:root[data-theme] .paylet-workspace .home-page .summary-grid p { display:flex; align-items:center; gap:8px; font-size:.78rem; }
+:root[data-theme] .paylet-workspace .home-page .summary-grid strong { display:block; font-size:clamp(1.15rem,2vw,1.7rem); line-height:1.22; letter-spacing:-.04em; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.summary-grid .paylet-icon { background:#8641d7; color:white; width:36px; height:36px; border-radius:10px; }
+.summary-grid .month-expense-card .paylet-icon { background:#c84c08; }
+.summary-grid .incoming .paylet-icon { background:#c72d71; }
+.summary-grid .outgoing .paylet-icon { background:#3265cf; }
+.overview-panels { display:grid; grid-template-columns:minmax(0,1.8fr) minmax(240px,1fr); gap:16px; margin:18px 0; }
+.daily-spend,.workspace-shortcuts { min-width:0; padding:clamp(16px,2vw,26px); }
+.overview-panels h2 { margin:0; font-size:1.02rem; }
+.daily-spend header,.daily-spend footer { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.daily-spend strong { display:inline-block; margin:12px 7px 4px 0; font-size:1.7rem; letter-spacing:-.05em; }
+.daily-spend span { color:var(--secondary); font-size:.78rem; }
+.daily-plot { position:relative; margin:12px 0 4px; }
+.daily-plot svg { display:block; width:100%; height:120px; }
+.daily-plot input { position:absolute; inset:0; margin:0; width:100%; height:100%; opacity:0; cursor:crosshair; }
+.daily-plot:focus-within { outline:2px solid var(--plot); outline-offset:3px; }
+:root[data-theme] .paylet-workspace .workspace-shortcuts .quick-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:15px 0 0; padding:0; border:0; background:none; }
+:root[data-theme] .paylet-workspace .workspace-shortcuts .quick-actions button { min-width:0; padding:8px 3px; border:0; background:var(--inset); color:var(--ink); border-radius:10px; }
+:root[data-theme] .paylet-workspace .workspace-shortcuts .quick-actions button span:last-child { color:var(--ink); font-size:.72rem; }
+:root[data-theme] .paylet-workspace .workspace-shortcuts .action-symbol { background:var(--tint); color:var(--plot); width:32px; height:32px; }
+:root[data-theme] .paylet-workspace .notification-panel { width:min(370px,calc(100vw - 24px)); max-height:70dvh; overflow:auto; box-shadow:0 12px 40px var(--app-shadow); }
+:root[data-theme] .paylet-workspace .notification-item { padding:12px; background:var(--inset); color:var(--ink); border:0; border-radius:10px; }
+:root[data-theme]:has(.paylet-workspace) .success-toast { border:1px solid var(--line); background:var(--panel); color:var(--ink); border-radius:14px; box-shadow:0 8px 28px var(--app-shadow); }
+:root:has(.paylet-workspace) .success-toast-icon { color:var(--success-text); }
+:root:has(.paylet-workspace) .success-toast-track > span { background:var(--success-text); }
+:root:has(.paylet-workspace) .success-toast-error .success-toast-icon { color:var(--danger-text); }
+:root:has(.paylet-workspace) .success-toast-error .success-toast-track > span { background:var(--danger-text); }
+@media(min-width:1100px) {
+  .paylet-workspace { padding-left:208px; }
+  .workspace-rail { display:flex; flex-direction:column; position:fixed; inset:12px auto 12px 12px; width:188px; padding:18px 10px 8px; box-sizing:border-box; z-index:12; background:var(--panel); border:1px solid var(--line); border-radius:18px; overflow-y:auto; }
+  .workspace-rail .brand { margin:4px 10px 28px; }
+  .workspace-rail nav { display:grid; gap:5px; }
+  .workspace-rail nav button { display:flex; align-items:center; gap:12px; padding:12px; min-height:44px; border:0; border-radius:9px; text-align:left; color:var(--secondary); background:var(--panel); font:inherit; font-size:.86rem; }
+  .workspace-rail nav button:is(:hover,[aria-current="page"]) { background:var(--inset); color:var(--ink); }
+  .workspace-rail nav button[aria-current="page"] { box-shadow:inset 3px 0 var(--plot); }
+  .workspace-rail nav button[aria-current="page"] i { color:var(--plot); }
+  .workspace-rail .icon-credit { margin-top:auto; }
+  .mobile-icon-credit,.paylet-workspace .desktop-actions .header-actions > button:not(.theme-toggle) { display:none; }
+}
+@media(max-width:800px) {
+  :root[data-theme] .paylet-workspace .home-page .summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .overview-panels { grid-template-columns:1fr; }
+  .workspace-shortcuts .quick-actions { overflow:visible; }
+}
+@media(max-width:480px) {
+  :root[data-theme] .paylet-workspace .home-page .summary-grid { gap:8px; }
+  :root[data-theme] .paylet-workspace .home-page .summary-grid :is(.summary-card,.balance-metric) { padding:12px; }
+  .summary-grid .paylet-icon { width:28px; height:28px; border-radius:8px; }
+  .paylet-workspace .notification-panel { position:fixed; top:64px; right:12px; }
+}
+@media print { .workspace-rail,.mobile-icon-credit { display:none; } .paylet-workspace { padding:0; } }
+
+
+.workspace-top-title { display:none; }
+.paylet-workspace .workspace-overview { background:var(--panel); border-radius:18px; padding:clamp(14px,2vw,26px); }
+.paylet-workspace .workspace-overview .dashboard-heading { margin:0; }
+.paylet-workspace .workspace-overview .summary-grid { margin-bottom:0; }
+.paylet-workspace .home-page .dashboard-page { padding-top:18px; }
+.paylet-workspace .daily-spend select { width:auto; max-width:45%; margin:0; }
+:root[data-theme] .paylet-workspace .home-page :is(.expense-list,.loan-summary-section,.spending-chart) { padding:clamp(14px,2vw,24px); }
+.paylet-workspace .search-field { position:relative; }
+.paylet-workspace .search-field > i { position:absolute; top:50%; left:12px; transform:translateY(-50%); pointer-events:none; }
+.paylet-workspace .search-field input { padding-left:40px; }
+.paylet-workspace .quick-actions .action-symbol > i { color:inherit; }
+.paylet-workspace .workspace-account { display:none; }
+@media(min-width:1100px) {
+  .paylet-workspace .home-page .app-header > .brand { display:none; }
+  .workspace-top-title { display:block; font-size:1.1rem; font-weight:600; }
+  .paylet-workspace .home-page .app-header { padding:14px 18px; border:1px solid var(--line); border-radius:14px; min-height:0; }
+  .paylet-workspace .desktop-actions .header-actions > button.workspace-account:not(.theme-toggle) { display:inline-flex; align-items:center; gap:8px; padding:10px; border:1px solid var(--line); background:var(--inset); color:var(--ink); border-radius:10px; }
+}
+@media(max-width:480px) {
+  .paylet-workspace .workspace-overview { padding:12px; }
+  .paylet-workspace .expense-row { flex-wrap:wrap; gap:8px; }
+  .paylet-workspace .home-page .expense-row-right { margin-left:auto; }
+  .paylet-workspace .workspace-overview .month-toolbar { gap:3px; }
+  .paylet-workspace .workspace-overview .month-toolbar input { min-width:0; max-width:100%; }
+  .paylet-workspace .home-page .activity-filters { flex-wrap:wrap; }
+}
+
+:root[data-theme] .paylet-workspace .people-profile-grid .contact-avatar.alphabet-avatar { background:var(--avatar-color); color:white; }
+:root[data-theme] .paylet-workspace .workspace-shortcuts .quick-actions .action-symbol { background:var(--tint); color:var(--plot); }
+:root[data-theme] .paylet-workspace .workspace-shortcuts .quick-actions .action-symbol > i { color:inherit; }

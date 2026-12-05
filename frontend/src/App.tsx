@@ -1,3 +1,4 @@
+import { LogOut } from "./components/SolidIcons";
 import BrandMark from "./components/BrandMark";
 import { useEffect, useState } from "react";
 
@@ -15,7 +16,7 @@ import Modal from "./components/Modal";
 import ThemeToggle from "./components/ThemeToggle";
 import PasswordRecovery from "./components/PasswordRecovery";
 import TestimonialsPage from "./components/TestimonialsPage";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Eye, EyeOff, LogOut, ShieldCheck, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Eye, EyeOff, ShieldCheck, Users } from "lucide-react";
 
 
 
@@ -390,13 +391,13 @@ function App() {
 
      if (user) {
     return (
-      <><Dashboard
+      <div className="paylet-workspace"><Dashboard
         user={user}
         onUserChange={setUser}
         onLogout={requestLogout}
         logoutBusy={busy}
         logoutError={error}
-      />{logoutDialog}</>
+      />{logoutDialog}<a className="mobile-icon-credit" href="https://www.flaticon.com/uicons">Uicons by Flaticon</a></div>
     );
   }
 

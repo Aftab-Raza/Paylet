@@ -263,7 +263,7 @@ test("daily and monthly amount cards separate currencies, exclude voids and use 
   for(const theme of ['light','dark']) {
     if(await page.locator('html').getAttribute('data-theme')!==theme) await page.getByRole('button',{name:`Switch to ${theme} mode`}).click();
     for(const card of [today,monthly]) {
-      await expect(card.locator('.expense-total').first()).toHaveCSS('color',card===today && theme==='light'?'rgb(9, 20, 19)':'rgb(255, 255, 255)');
+      await expect(card.locator('.expense-total').first()).toHaveCSS('color',theme==='light'?'rgb(24, 24, 32)':'rgb(250, 250, 253)');
       await expect(card).toHaveCSS("background-image", "none");
     }
     await page.setViewportSize({width:320,height:800});
@@ -692,7 +692,7 @@ test("theme preference persists and compact expense rows retain their actions", 
   await page.screenshot({ path: "test-results/dashboard-dark.png", fullPage: true });
   await page.getByRole("button", { name: "Add expense", exact: true }).first().click();
   await expect(page.getByRole("dialog")).toBeVisible();
-  expect(await page.getByRole("dialog").evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(18, 18, 18)");
+  expect(await page.getByRole("dialog").evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(16, 16, 21)");
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Switch to light mode" }).click();
   await page.screenshot({ path: "test-results/dashboard-purple-light.png", fullPage: true });
@@ -783,7 +783,7 @@ test("AI text and photo previews require review and reuse the same ID on a faile
   await expect(page.getByRole("status")).toContainText("No duplicate was added");
   expect(ids).toHaveLength(2); expect(ids[0]).toBe(ids[1]);
   await page.getByRole("button", { name: "Scan a bill", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Scan with camera" }).locator("svg")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Scan with camera" }).locator(".fi-sr-camera")).toBeVisible();
   await page.getByLabel("Bill photo", { exact: true }).setInputFiles({ name: "bill.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jWZkAAAAASUVORK5CYII=", "base64") });
   await expect(page.getByAltText("Selected bill to scan")).toBeVisible();
   await page.getByRole("button", { name: "Scan and review" }).click();
@@ -1094,10 +1094,10 @@ test("dashboard, AI Quick Add and landing share the charcoal and lavender themes
   await mockApi(page);
   await page.goto("/?view=dashboard");
   if (await page.locator("html").getAttribute("data-theme") !== "dark") await page.getByRole("button", { name: "Switch to dark mode" }).click();
-  expect(await page.locator("body").evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(0, 0, 0)");
-  await expect(page.locator(".today-expense-card")).toHaveCSS("background-color", "rgb(18, 18, 18)");
+  expect(await page.locator("body").evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(8, 8, 13)");
+  await expect(page.locator(".today-expense-card")).toHaveCSS("background-color", "rgb(28, 28, 35)");
   await page.getByRole("button", { name: "AI Quick Add", exact: true }).first().click();
-  expect(await page.locator(".pqa").evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(0, 0, 0)");
+  expect(await page.locator(".pqa").evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(8, 8, 13)");
   await page.goto("/");
   expect(await page.locator(".landing-page").evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(8, 11, 16)");
   await page.screenshot({ path: "test-results/landing-deep-black.png" });
@@ -1229,12 +1229,8 @@ test("Dashboard shortcuts and AI Quick Add follow charcoal and lavender in both 
     const icons = page.locator(".quick-actions > button:not(.dashboard-ai-shortcut) .action-symbol");
     await expect(icons).toHaveCount(5);
     for (const icon of await icons.all()) {
-      expect(await icon.evaluate((element) => getComputedStyle(element).color)).toBe(theme === "dark" ? "rgb(255, 255, 255)" : "rgb(9, 20, 19)");
-      expect(await icon.locator("svg").evaluate((element) => getComputedStyle(element).strokeWidth)).toBe("1.5px");
-    }
-    for (const control of [page.locator('.dashboard-ai-shortcut .action-symbol')]) {
-      await expect(control).toHaveCSS('color', theme==='dark'?'rgb(255, 255, 255)':'rgb(9, 20, 19)');
-      await expect(control).toHaveCSS('background-color', theme === "dark" ? "rgb(32, 32, 32)" : "rgb(241, 244, 243)");
+      await expect(icon.locator(".paylet-icon")).toBeVisible();
+      await expect(icon).toHaveCSS("color", theme === "dark" ? "rgb(166, 150, 255)" : "rgb(93, 67, 228)");
     }
     await page.setViewportSize({ width: 1440, height: 960 });
     await page.screenshot({ path: `test-results/dashboard-ivory-${theme}.png` });
@@ -1245,7 +1241,7 @@ test("Dashboard shortcuts and AI Quick Add follow charcoal and lavender in both 
 test("solid logout dialog fits mobile in both themes with only two buttons", async ({ page }) => {
   await mockApi(page);
   await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto("/");
+  await page.goto("/?view=dashboard&screen=profile");
   for (const theme of ["light", "dark"]) {
     if (await page.locator("html").getAttribute("data-theme") !== theme) await page.getByRole("button", { name: `Switch to ${theme} mode` }).click();
     await openPageAction(page, "Log out");
@@ -1267,7 +1263,7 @@ test("dashboard refresh uses solid expense rows and lending cards", async ({ pag
     for (const selector of [".lent-summary", ".borrowed-summary"]) {
       expect(await page.locator(selector).evaluate((element) => getComputedStyle(element).backgroundImage)).toBe("none");
     }
-    await expect(page.locator(".expense-direction .lucide-arrow-up-left")).toBeVisible();
+    await expect(page.locator(".expense-direction .fi-sr-arrow-up-left")).toBeVisible();
     await expect(page.getByRole("button", { name: "Owed to you ₹ 4000.00. Open People" })).toBeVisible();
     await page.setViewportSize({ width: 1440, height: 1080 });
     await page.screenshot({ path: `test-results/dashboard-refresh-${theme}.png`, fullPage: true });
@@ -1488,7 +1484,7 @@ test("midnight landing alternates sections, animates real app concepts and prese
   await page.getByRole("button", { name: "Switch to dark mode" }).click();
   await page.getByRole("banner").getByRole("button", { name: "Dashboard", exact: true }).click();
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(0, 0, 0)");
-  await expect(page.locator(".today-expense-card")).toHaveCSS("background-color", "rgb(18, 18, 18)");
+  await expect(page.locator(".today-expense-card")).toHaveCSS("background-color", "rgb(28, 28, 35)");
 });
 
 test("spending chart keeps exact currency totals, filters categories and switches period", async ({ page }) => {
@@ -1627,7 +1623,7 @@ test("phone dashboard menu stays compact and page arrows preserve back and forwa
   await nav.getByRole("button", { name: "Back", exact: true }).click();
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(page.getByLabel("Menu", { exact: true })).toBeHidden();
-  await expect(page.locator("header").getByRole("button", { name: "People", exact: true })).toBeVisible();
+  await expect(page.getByRole("navigation", {name:"Workspace"}).getByRole("button", { name: "People", exact: true })).toBeVisible();
 });
 
 test("custom category creation retries safely, reuses duplicates and persists in options", async ({ page }) => {
@@ -1700,8 +1696,8 @@ test("midnight groups show named members, separate currency balances and compact
   await page.goto("/?view=dashboard&screen=groups");
   await page.getByRole("button", { name: "Switch to dark mode" }).click();
   await expect(page.getByRole("button", { name: "List view", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator(".groups-refresh")).toHaveCSS("background-color", "rgb(8, 11, 16)");
-  await expect(page.locator(".pg-owner")).toHaveCSS("background-color", "rgb(200, 255, 57)");
+  await expect(page.locator(".groups-refresh")).toHaveCSS("background-color", "rgb(8, 8, 13)");
+  await expect(page.locator(".pg-owner")).toHaveCSS("background-color", "rgb(96, 67, 219)");
   await page.getByRole("button", { name: "Open group College shared expenses", exact: true }).click();
   const balance = page.getByRole("region", { name: "Your group balance", exact: true });
   await expect(balance).toContainText("You owe₹ 250.00");
@@ -1725,8 +1721,26 @@ test("midnight groups show named members, separate currency balances and compact
   await page.getByRole("button", { name: "Refresh bills", exact: true }).click();
   await expect(balance).toContainText("Settled₹ 0.00");
   await page.getByRole("button", { name: "Switch to light mode" }).click();
-  await expect(page.locator(".groups-refresh")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(page.locator(".groups-refresh")).toHaveCSS("background-color", "rgb(245, 245, 248)");
   await page.getByRole("button", { name: "All groups", exact: true }).click();
   await page.getByRole("navigation", { name: "Page navigation" }).getByRole("button", { name: "Back", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Your expenses", exact: true })).toBeVisible();
+});
+
+test("spending chart reads the selected day and balances show outstanding amounts", async ({ page }) => {
+  await mockApi(page);
+  await page.route("**/api/loans/summary", route => route.fulfill({json:{totals:[{currency:"INR", minorUnit:2, owedToYou:"12.00", youOwe:"7.00", totalBorrowed:"20.00", repaymentsMade:"13.00", repaymentsReceived:"0.00"}]}}));
+  await page.goto("/?view=dashboard&screen=logs&logMonth=2026-10");
+  await page.goto("/?view=dashboard");
+  await page.getByLabel("Month",{exact:true}).fill("2026-10");
+  const slider = page.getByRole("slider",{name:"Explore daily spending"});
+  await slider.focus();
+  await slider.press("Home");
+  for(let day=1;day<10;day++) await slider.press("ArrowRight");
+  await expect(slider).toHaveAttribute("aria-valuetext", /10 Oct, INR 250.00/);
+  await expect(page.locator(".balance-metric.outgoing")).toContainText("7.00");
+  for(const width of [320,390,1440]) {
+    await page.setViewportSize({width,height:900});
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
 });

@@ -1,4 +1,5 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import WorkspaceRail from "./WorkspaceRail";
+import { ChevronLeft, ChevronRight } from "./SolidIcons";
 import ThemeToggle from "./ThemeToggle";
 import { usePageHistory } from "../lib/navigation";
 
@@ -10,9 +11,9 @@ export default function PageNavigation({ onBack, disabled = false, beforeNavigat
     else if (canGoBack) history.back();
     else onBack();
   }
-  return <nav className="page-navigation" aria-label="Page navigation">
+  return <><WorkspaceRail disabled={disabled} beforeNavigate={beforeNavigate}/><nav className="page-navigation" aria-label="Page navigation">
     <button type="button" className="button button-outline icon-button" aria-label="Back" title="Back" disabled={disabled} onClick={() => go(false)}><ChevronLeft size={19} aria-hidden="true"/></button>
     <button type="button" className="button button-outline icon-button" aria-label="Forward" title="Forward" disabled={disabled || !canGoForward} onClick={() => go(true)}><ChevronRight size={19} aria-hidden="true"/></button>
     <ThemeToggle/>
-  </nav>;
+  </nav></>;
 }

@@ -1,6 +1,6 @@
 import PageNavigation from "./PageNavigation";
 import BrandMark from "./BrandMark";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw } from "./SolidIcons";
 import { useEffect, useState } from "react";
 import { currencyLabel } from "../lib/currencyLabel";
 import type { FormEvent } from "react";
