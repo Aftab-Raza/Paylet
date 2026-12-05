@@ -476,9 +476,7 @@ export default function Dashboard({
                     <div>
                         {showLogs ? <h1>Monthly expense logs</h1> : <><p className="dashboard-greeting">Hello, {user.displayName} 👋</p><h1>Your expenses</h1></>}
 
-                        <p className="form-description">
-                            {showLogs ? `${monthLabel} · All your expenses, organized by date.` : "A little clarity for your everyday spending."}
-                        </p>
+                        {showLogs && <p className="form-description">{monthLabel} · All your expenses, organized by date.</p>}
                     </div>
 
                     <button
@@ -494,11 +492,10 @@ export default function Dashboard({
                     </button>
                 </div>
 
+                <label className="workspace-month-label" htmlFor="expense-month">Month</label>
                 <div className="month-toolbar">
                     <button type="button" className="button button-outline icon-button" title="Previous month" aria-label="Previous month" disabled={disabled || month === "1900-01"} onClick={() => shiftMonth(-1)}><ChevronLeft size={20} /></button>
                     <div>
-                        <label htmlFor="expense-month">Month</label>
-
                         <input
                             id="expense-month"
                             type="month"

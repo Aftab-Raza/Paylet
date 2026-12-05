@@ -123,3 +123,39 @@
 :root[data-theme] .paylet-workspace .people-profile-grid .contact-avatar.alphabet-avatar { background:var(--avatar-color); color:white; }
 :root[data-theme] .paylet-workspace .workspace-shortcuts .quick-actions .action-symbol { background:var(--tint); color:var(--plot); }
 :root[data-theme] .paylet-workspace .workspace-shortcuts .quick-actions .action-symbol > i { color:inherit; }
+
+.paylet-workspace .workspace-overview .dashboard-heading h1 {
+  margin: 0;
+  font-size: clamp(1.75rem, 3vw, 2.4rem);
+  line-height: 1.15;
+  letter-spacing: -.035em;
+}
+.paylet-workspace .workspace-overview .dashboard-greeting {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+.workspace-month-label {
+  display: block;
+  margin: 22px 0 8px;
+  color: var(--secondary);
+  font-size: .8125rem;
+  font-weight: 600;
+}
+:root[data-theme] .paylet-workspace .workspace-overview .month-toolbar {
+  grid-template-columns: 44px minmax(0, 180px) 44px auto;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 20px;
+}
+:root[data-theme] .paylet-workspace .workspace-overview .month-toolbar :is(input, button) {
+  height: 44px;
+  box-sizing: border-box;
+}
+@media (max-width: 560px) {
+  :root[data-theme] .paylet-workspace .workspace-overview .month-toolbar {
+    grid-template-columns: 44px minmax(0, 1fr) 44px 44px;
+    gap: 4px;
+  }
+  .paylet-workspace .workspace-overview .month-toolbar .refresh-label { display: none; }
+  .paylet-workspace .workspace-overview .month-toolbar .refresh-button { padding: 0; justify-content: center; }
+}
