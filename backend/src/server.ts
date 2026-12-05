@@ -61,10 +61,20 @@ app.use("/api", (req, res, next) => {
 
 app.use(express.json({ limit: "100kb" }));
 
-app.get("/api/health", (_req, res) => {
-  res.json({
+// Public health check and automatic backend wake-up endpoint.
+app.get("/health", (req, res) => {
+  const origin = req.get("origin");
+
+  if (origin === appOrigin) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+  }
+
+  res.setHeader("Vary", "Origin");
+  res.setHeader("Cache-Control", "no-store");
+
+  res.status(200).json({
     status: "ok",
-    message: "Paylet backend is connected",
+    message: "Paylet backend is online",
   });
 });
 

@@ -18,6 +18,8 @@ import PasswordRecovery from "./components/PasswordRecovery";
 import TestimonialsPage from "./components/TestimonialsPage";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Eye, EyeOff, ShieldCheck, Users } from "lucide-react";
 
+import { wakeBackend } from "./lib/wakeBackend";
+
 
 
 type Mode = "login" | "register";
@@ -85,6 +87,28 @@ function App() {
   }
 
   useEffect(() => {
+    void wakeBackend();
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        void wakeBackend();
+      }
+    };
+
+    document.addEventListener(
+      "visibilitychange",
+      handleVisibilityChange
+    );
+
+    return () => {
+      document.removeEventListener(
+        "visibilitychange",
+        handleVisibilityChange
+      );
+    };
+  }, []);
+
+  useEffect(() => {
     function handleBack() {
       const next = currentView();
       setView(next);
@@ -97,7 +121,7 @@ function App() {
     return () => window.removeEventListener("popstate", handleBack);
   }, []);
 
-
+  
 
   useEffect(() => {
 
@@ -177,6 +201,7 @@ function App() {
       window.removeEventListener("pageshow", handlePageShow);
     };
   }, []);
+  
 
 
   function changeMode(nextMode: Mode) {
