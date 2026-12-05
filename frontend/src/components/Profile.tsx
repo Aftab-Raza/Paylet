@@ -3,7 +3,7 @@ import BrandMark from "./BrandMark";
 import { useSuccessToast } from "../lib/successToast";
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
-import { Camera, LogOut, Pencil } from "./SolidIcons";
+import { Camera, LogOut, Pencil } from "lucide-react";
 import { currencyLabel } from "../lib/currencyLabel";
 import { api } from "../lib/api";
 import type { User } from "../lib/api";

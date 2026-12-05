@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { CheckCircle2, CircleAlert, X } from "./SolidIcons";
+import { CheckCircle2, CircleAlert, X } from "lucide-react";
 import { SuccessToastContext } from "../lib/successToast";
 import type { SuccessToastOptions } from "../lib/successToast";
 import "./success-toast.css";

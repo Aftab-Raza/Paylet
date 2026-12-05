@@ -3,7 +3,7 @@ import BrandMark from "./BrandMark";
 import { useEffect, useState } from "react";
 import { currencyLabel } from "../lib/currencyLabel";
 import { api } from "../lib/api";
-import { Download, Printer, RefreshCw } from "./SolidIcons";
+import { Download, Printer, RefreshCw } from "lucide-react";
 
 type Report = {
   month: string;
@@ -280,7 +280,7 @@ export default function Reports({ timezone, onBack }: Props) {
                     <tbody>
                       {group.categories.map((category) => (
                         <tr key={category.category}>
-                          <td>{category.category}</td>
+                          <td><span>{category.category}</span><progress className="category-share" aria-label={category.category + " share of spending"} value={Number(category.total)} max={Number(group.total) || 1}/></td>
                           <td>{category.count}</td>
                           <td>{category.total}</td>
                         </tr>

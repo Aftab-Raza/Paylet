@@ -58,7 +58,7 @@ function changeUrl(url: URL) {
 export function openScreen(screen: string, details: Record<string, string> = {}) {
   const url = new URL(window.location.href);
   url.searchParams.set("view", "dashboard");
-  for (const key of ["screen", "person", "group", "logMonth"]) url.searchParams.delete(key);
+  for (const key of ["screen", "person", "group", "logMonth", "groupSection", "personSection"]) url.searchParams.delete(key);
   if (screen !== "dashboard") url.searchParams.set("screen", screen);
   for (const [key, value] of Object.entries(details)) url.searchParams.set(key, value);
   changeUrl(url);
@@ -71,6 +71,8 @@ export function useHistoryParam(key: string): [string | null, (value: string | n
   const value = useSyncExternalStore(subscribe, () => new URLSearchParams(location.search).get(key));
   return [value, (next) => {
     const url = new URL(window.location.href);
+    if (key === "group") url.searchParams.delete("groupSection");
+    if (key === "person") url.searchParams.delete("personSection");
     if (next === null) url.searchParams.delete(key); else url.searchParams.set(key, next);
     changeUrl(url);
   }];

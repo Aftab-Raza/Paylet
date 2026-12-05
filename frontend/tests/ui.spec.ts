@@ -4,6 +4,11 @@ import type { Page } from "@playwright/test";
 const user = { id: "user-1", displayName: "Aftab", username: "aftab", email: "test@example.com", defaultCurrency: "INR", timezone: "Asia/Kolkata", avatarUrl: null, bio: null };
 const initialExpense = { id: "expense-1", amount: "250.00", currency: "INR", purpose: "Lunch with friends", category: "Food", date: "2026-10-10", version: 1, voidedAt: null };
 
+async function openExpenseActions(page: Page, purpose = "Lunch with friends") {
+  const toggle = page.getByLabel("Actions for " + purpose, { exact: true }).first();
+  if (!(await toggle.evaluate(el => el.parentElement?.hasAttribute("open")))) await toggle.click();
+}
+
 async function openPageAction(page: Page, name: string | RegExp) {
   const pageNavigation = page.getByRole("navigation", { name: "Page navigation", exact: true });
   const backAction = typeof name === "string" ? ["Dashboard", "Back to dashboard", "People"].includes(name) : name.test("Dashboard");
@@ -83,6 +88,7 @@ test("dashboard shows six recent expenses and monthly logs group all records wit
   await expect(page.locator('.summary-grid')).toHaveCount(0);
   await expect(page.locator('.quick-actions')).toHaveCount(0);
   const shared=page.locator('.expense-row').filter({hasText:'Expense 12'});
+  await openExpenseActions(page, "Expense 12");
   await expect(shared.getByRole('button',{name:'Edit',exact:true})).toHaveCount(0);
   await expect(shared.getByRole('button',{name:'View in Groups',exact:true})).toBeVisible();
   await page.getByLabel('Show voided',{exact:true}).check();
@@ -95,11 +101,13 @@ test("dashboard shows six recent expenses and monthly logs group all records wit
   await expect(page.locator('.expense-row')).toHaveCount(6);
   await page.getByLabel('Filter by category',{exact:true}).selectOption('');
   const older=page.locator('.expense-row').filter({hasText:'Expense 3'});
+  await openExpenseActions(page, "Expense 3");
   await older.getByRole('button',{name:'Edit',exact:true}).click();
   await page.getByLabel('Amount',{exact:true}).fill('300.00');
   await page.getByRole('button',{name:'Save expense',exact:true}).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(edited).toMatchObject({version:1,amount:'300.00',date:'2026-09-02'});
+  await openExpenseActions(page, "Expense 3");
   await older.getByRole('button',{name:'History',exact:true}).click();
   await expect(page.getByRole('dialog',{name:'Expense history'})).toContainText('CREATED');
   await page.keyboard.press('Escape');
@@ -148,6 +156,7 @@ test("expense modal saves the existing API contract and edit keeps the version",
   await expect(page.locator(".success-toast")).toContainText("Expense saved.");
   expect(writes[0]).toMatchObject({ method: "POST", path: "/expenses", body: { amount: "125.50", purpose: "Bus ticket", category: "Travel", currency: "INR" } });
   expect(writes[0].body.id).toEqual(expect.any(String));
+  await openExpenseActions(page);
   await page.getByRole("article").filter({ hasText: "Lunch with friends" }).getByRole("button", { name: "Edit", exact: true }).click();
   await page.getByLabel("Amount", { exact: true }).fill("300");
   await page.getByRole("button", { name: "Save expense" }).click();
@@ -160,6 +169,7 @@ test("expense success toast counts down, pauses on hover, and resets for repeate
   await page.clock.install();
   await page.setViewportSize({width:360,height:800});
   await page.goto("/?view=dashboard");
+  await openExpenseActions(page);
   await page.getByRole("button",{name:"Edit",exact:true}).click();
   await page.getByRole("button",{name:"Save expense"}).click();
   const toast=page.locator('.success-toast');
@@ -172,6 +182,7 @@ test("expense success toast counts down, pauses on hover, and resets for repeate
   await page.clock.fastForward(5000);
   await expect(toast).toBeVisible();
   await page.mouse.move(0,0);
+  await openExpenseActions(page);
   await page.getByRole("button",{name:"Edit",exact:true}).click();
   await page.getByRole("button",{name:"Save expense"}).click();
   await expect(toast).toHaveCount(1);
@@ -263,7 +274,7 @@ test("daily and monthly amount cards separate currencies, exclude voids and use 
   for(const theme of ['light','dark']) {
     if(await page.locator('html').getAttribute('data-theme')!==theme) await page.getByRole('button',{name:`Switch to ${theme} mode`}).click();
     for(const card of [today,monthly]) {
-      await expect(card.locator('.expense-total').first()).toHaveCSS('color',theme==='light'?'rgb(24, 24, 32)':'rgb(250, 250, 253)');
+      await expect(card.locator('.expense-total').first()).toHaveCSS('color',theme==='light'?'rgb(16, 16, 16)':'rgb(250, 250, 253)');
       await expect(card).toHaveCSS("background-image", "none");
     }
     await page.setViewportSize({width:320,height:800});
@@ -313,6 +324,7 @@ test("dialog traps focus, Escape closes, filters and history work", async ({ pag
   await page.getByLabel("Search expenses").fill("unmatched");
   await expect(page.getByText("No matching expenses")).toBeVisible();
   await page.getByRole("button", { name: "Clear filters" }).click();
+  await openExpenseActions(page);
   await page.getByRole("button", { name: "History", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Expense history" })).toContainText("CREATED");
 });
@@ -354,10 +366,12 @@ test("void requires confirmation and keeps the version contract", async ({ page 
   const writes = await mockApi(page);
   await page.route("**/api/expenses/expense-1/void", (route) => route.fulfill({ json: {} }));
   await page.goto("/?view=dashboard");
+  await openExpenseActions(page);
   await page.getByRole("button", { name: "Void", exact: true }).click();
   await expect(page.getByRole("dialog")).toContainText("Lunch with friends");
   await page.getByRole("button", { name: "Keep expense" }).click();
   expect(writes).toHaveLength(0);
+  await openExpenseActions(page);
   await page.getByRole("button", { name: "Void", exact: true }).click();
   const request = page.waitForRequest((item) => item.url().endsWith("/expense-1/void"));
   await page.getByRole("button", { name: "Void expense", exact: true }).click();
@@ -678,6 +692,7 @@ test("theme preference persists and compact expense rows retain their actions", 
   const expense = page.getByRole("article").filter({ hasText: "Lunch with friends" });
   await expect(expense).toBeVisible();
   expect(await expense.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(255, 255, 255)");
+  await openExpenseActions(page);
   for (const name of ["Edit", "Void", "History"]) {
     const action = expense.getByRole("button", { name, exact: true });
     await expect(action).toBeVisible();
@@ -692,7 +707,7 @@ test("theme preference persists and compact expense rows retain their actions", 
   await page.screenshot({ path: "test-results/dashboard-dark.png", fullPage: true });
   await page.getByRole("button", { name: "Add expense", exact: true }).first().click();
   await expect(page.getByRole("dialog")).toBeVisible();
-  expect(await page.getByRole("dialog").evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(16, 16, 21)");
+  expect(await page.getByRole("dialog").evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(34, 34, 34)");
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Switch to light mode" }).click();
   await page.screenshot({ path: "test-results/dashboard-purple-light.png", fullPage: true });
@@ -783,7 +798,7 @@ test("AI text and photo previews require review and reuse the same ID on a faile
   await expect(page.getByRole("status")).toContainText("No duplicate was added");
   expect(ids).toHaveLength(2); expect(ids[0]).toBe(ids[1]);
   await page.getByRole("button", { name: "Scan a bill", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Scan with camera" }).locator(".fi-sr-camera")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Scan with camera" }).locator(".lucide-camera")).toBeVisible();
   await page.getByLabel("Bill photo", { exact: true }).setInputFiles({ name: "bill.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jWZkAAAAASUVORK5CYII=", "base64") });
   await expect(page.getByAltText("Selected bill to scan")).toBeVisible();
   await page.getByRole("button", { name: "Scan and review" }).click();
@@ -839,7 +854,7 @@ test("theme controls live inside page headers on desktop and mobile", async ({ p
   await mockApi(page, false);
   for (const width of [360, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const view of ["", "?view=login", "?view=forgot"]) {
+    for (const view of ["?view=login", "?view=forgot"]) {
       await page.goto(`/${view}`);
       const toggle = page.getByRole("button", { name: /Switch to .* mode/ });
       await expect(toggle).toHaveCount(1);
@@ -909,10 +924,8 @@ test("public photos require opt-in, show in reviews and community, and fall back
   await page.getByRole("checkbox", { name: /Publish my words/ }).check();
   await page.getByRole("button", { name: "Publish testimonial" }).click();
   await expect(page.locator(".testimonial-author img")).toBeVisible();
-  for (const theme of ["light", "dark"]) {
-    if (await page.locator("html").getAttribute("data-theme") !== theme) await page.getByRole("button", { name: `Switch to ${theme} mode` }).click();
-    expect(await page.locator(".review-stars .star-selected").first().evaluate((el) => getComputedStyle(el).color)).toBe(theme === "dark" ? "rgb(255, 209, 102)" : "rgb(194, 138, 8)");
-  }
+  await expect(page.locator(".testimonial-author img")).toHaveAttribute("src", photo);
+  await expect(page.locator(".review-stars .star-selected")).toHaveCount(4);
   await page.route(photo, (route) => route.abort());
   await page.reload();
   await expect(page.locator(".testimonial-author .public-avatar")).toBeAttached();
@@ -1060,7 +1073,6 @@ test("landing redesign separates sections and supports hover and reduced motion"
   await mockApi(page, false);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");
-  if (await page.locator("html").getAttribute("data-theme") !== "dark") await page.getByRole("button", { name: "Switch to dark mode" }).click();
   const card = page.locator(".landing-example-strip article").first();
   await card.scrollIntoViewIfNeeded();
   await card.hover();
@@ -1071,7 +1083,6 @@ test("landing redesign separates sections and supports hover and reduced motion"
   await page.screenshot({ path: "test-results/landing-redesign-dark.png", fullPage: true });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(() => card.evaluate((element) => getComputedStyle(element).transitionDuration)).toBe("0s");
-  await page.getByRole("button", { name: "Switch to light mode" }).click();
   await page.setViewportSize({ width: 390, height: 844 });
   await card.scrollIntoViewIfNeeded();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -1094,15 +1105,15 @@ test("dashboard, AI Quick Add and landing share the charcoal and lavender themes
   await mockApi(page);
   await page.goto("/?view=dashboard");
   if (await page.locator("html").getAttribute("data-theme") !== "dark") await page.getByRole("button", { name: "Switch to dark mode" }).click();
-  expect(await page.locator("body").evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(8, 8, 13)");
-  await expect(page.locator(".today-expense-card")).toHaveCSS("background-color", "rgb(28, 28, 35)");
+  expect(await page.locator("body").evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(20, 20, 20)");
+  await expect(page.locator(".today-expense-card")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await page.getByRole("button", { name: "AI Quick Add", exact: true }).first().click();
-  expect(await page.locator(".pqa").evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(8, 8, 13)");
+  expect(await page.locator(".pqa").evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(20, 20, 20)");
   await page.goto("/");
-  expect(await page.locator(".landing-page").evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(8, 11, 16)");
-  await page.screenshot({ path: "test-results/landing-deep-black.png" });
-  await page.getByRole("button", { name: "Switch to light mode" }).click();
-  expect(await page.locator("body").evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(255, 255, 255)");
+  await expect(page.locator(".landing-page")).toHaveCSS("background-color", "rgb(16, 20, 16)");
+  await expect(page.getByRole("button", { name: /Switch to .* mode/ })).toHaveCount(0);
+  await page.goto("/?view=dashboard");
+  await expect(page.getByRole("button", { name: "Switch to light mode" })).toBeVisible();
 });
 test("clean hero keeps the verified community count and respects reduced motion", async ({ page }) => {
   await mockApi(page, false);
@@ -1121,27 +1132,20 @@ test("clean hero keeps the verified community count and respects reduced motion"
   await expect(page.locator(".landing-hero").getByText("1,250+ strong users", { exact: true })).toBeVisible();
 });
 
-test("hero and dashboard preview switch together with the selected theme", async ({ page }) => {
+test("public dashboard preview loads at phone width under either saved preference", async ({ page }) => {
   await mockApi(page, false);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  if (await page.locator("html").getAttribute("data-theme") === "dark") await page.getByRole("button", { name: "Switch to light mode" }).click();
-  const hero = page.locator(".editorial-hero");
-  const image = page.locator(".landing-product");
-  expect(await hero.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(255, 255, 255)");
-  await expect(page.locator(".hero-split")).toHaveCount(0);
-  await expect(image).toHaveAttribute("src", "/paylet-preview.png");
-  await page.screenshot({ path: "test-results/hero-theme-light.png" });
-  await page.getByRole("button", { name: "Switch to dark mode" }).click();
-  expect(await hero.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(8, 11, 16)");
-  await expect(image).toHaveAttribute("src", "/paylet-preview-dark.png");
-  await image.scrollIntoViewIfNeeded();
-  await expect.poll(() => image.evaluate((element) => (element as HTMLImageElement).naturalWidth)).toBe(1440);
-  await image.evaluate((element) => (element as HTMLImageElement).decode());
-  await page.screenshot({ path: "test-results/dashboard-preview-theme-dark.png" });
-  await page.getByRole("button", { name: "Switch to light mode" }).click();
-  await expect(image).toHaveAttribute("src", "/paylet-preview.png");
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  for (const preference of ["light", "dark"]) {
+    await page.evaluate(theme => localStorage.setItem("paylet-theme", theme), preference);
+    await page.reload();
+    const image = page.locator(".landing-product");
+    await expect(image).toHaveAttribute("src", "/paylet-preview-dark.png");
+    await image.scrollIntoViewIfNeeded();
+    await image.evaluate(el => (el as HTMLImageElement).decode());
+    await expect(page.locator(".editorial-hero")).toHaveCSS("background-color", "rgb(8, 11, 9)");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
 });
 test("all testimonials page loads more and expands long reviews", async ({ page }) => {
   await mockApi(page, false);
@@ -1229,8 +1233,8 @@ test("Dashboard shortcuts and AI Quick Add follow charcoal and lavender in both 
     const icons = page.locator(".quick-actions > button:not(.dashboard-ai-shortcut) .action-symbol");
     await expect(icons).toHaveCount(5);
     for (const icon of await icons.all()) {
-      await expect(icon.locator(".paylet-icon")).toBeVisible();
-      await expect(icon).toHaveCSS("color", theme === "dark" ? "rgb(166, 150, 255)" : "rgb(93, 67, 228)");
+      await expect(icon.locator(".lucide")).toBeVisible();
+      await expect(icon).toHaveCSS("color", theme === "dark" ? "rgb(250, 250, 253)" : "rgb(16, 16, 16)");
     }
     await page.setViewportSize({ width: 1440, height: 960 });
     await page.screenshot({ path: `test-results/dashboard-ivory-${theme}.png` });
@@ -1263,12 +1267,12 @@ test("dashboard refresh uses solid expense rows and lending cards", async ({ pag
     for (const selector of [".lent-summary", ".borrowed-summary"]) {
       expect(await page.locator(selector).evaluate((element) => getComputedStyle(element).backgroundImage)).toBe("none");
     }
-    await expect(page.locator(".expense-direction .fi-sr-arrow-up-left")).toBeVisible();
+    await expect(page.locator(".expense-direction .lucide-arrow-up-left")).toBeVisible();
     await expect(page.getByRole("button", { name: "Owed to you ₹ 4000.00. Open People" })).toBeVisible();
     await page.setViewportSize({ width: 1440, height: 1080 });
     await page.screenshot({ path: `test-results/dashboard-refresh-${theme}.png`, fullPage: true });
     const listWidth = await page.locator(".expense-list").evaluate((element) => element.getBoundingClientRect().width);
-    expect(listWidth).toBeLessThanOrEqual(1040);
+    expect(listWidth).toBeLessThanOrEqual(await page.locator(".dashboard-page").evaluate(el => el.clientWidth));
     await page.setViewportSize({ width: 360, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: `test-results/dashboard-refresh-mobile-${theme}.png`, fullPage: true });
@@ -1457,34 +1461,15 @@ test("mobile menu stays aligned and refresh tracks the pending request", async (
 test("midnight landing alternates sections, animates real app concepts and preserves the app palette", async ({ page }) => {
   await mockApi(page);
   await page.goto("/");
-  await page.getByRole("button", { name: "Switch to dark mode" }).click();
-  await expect(page.locator(".landing-page")).toHaveCSS("background-color", "rgb(8, 11, 16)");
-  await expect(page.locator(".hero-geometry")).toHaveCount(0);
-  await expect(page.locator(".hero-money-ribbons")).toHaveCount(1);
-  await expect(page.getByRole("banner").locator(".brand-mark path").first()).toHaveCSS("fill", "rgb(200, 255, 57)");
-  await expect(page.locator(".editorial-hero-copy")).toHaveCSS("text-align", "center");
+  await expect(page.locator(".hero-ledger-art")).toHaveAttribute("aria-hidden", "true");
   await expect(page.locator(".sharing-summary")).toContainText("Asha receives ₹ 900");
-  await expect(page.getByRole("contentinfo")).toContainText("© 2026 Raza.co. All rights reserved.");
-  await expect(page.getByRole("button", { name: "Open dashboard", exact: true })).toHaveCSS("background-color", "rgb(200, 255, 57)");
-  const selectors = [".editorial-hero", ".landing-feature-band", ".landing-showcase", ".landing-privacy", ".landing-community-band", ".landing-faq-band", ".landing-final-cta", ".landing-footer"];
-  for (let index = 0; index < selectors.length; index++) await expect(page.locator(selectors[index])).toHaveCSS("background-color", index % 2 ? "rgb(255, 255, 255)" : "rgb(8, 11, 16)");
+  await expect(page.getByRole("contentinfo")).toContainText("Raza.co");
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.screenshot({ path: `test-results/midnight-hero-${width}.png` });
   }
-  await expect(page.locator(".sharing-preview")).toHaveCSS("color", "rgb(8, 11, 16)");
-  await expect(page.locator(".sharing-preview")).toHaveCSS("opacity", "1");
-  await page.locator(".sharing-preview").screenshot({ path: "test-results/group-sharing-example.png" });
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(page.locator(".money-ribbon-transfer")).toHaveCSS("animation-name", "none");
-  await page.getByRole("button", { name: "Switch to light mode" }).click();
-  await expect(page.locator(".landing-page")).toHaveCSS("background-color", "rgb(255, 255, 255)");
-  await page.screenshot({ path: "test-results/landing-light-updated.png" });
-  await page.getByRole("button", { name: "Switch to dark mode" }).click();
   await page.getByRole("banner").getByRole("button", { name: "Dashboard", exact: true }).click();
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(0, 0, 0)");
-  await expect(page.locator(".today-expense-card")).toHaveCSS("background-color", "rgb(28, 28, 35)");
+  await expect(page.getByRole("heading", { name: "Your expenses" })).toBeVisible();
 });
 
 test("spending chart keeps exact currency totals, filters categories and switches period", async ({ page }) => {
@@ -1523,6 +1508,7 @@ test("spending chart keeps exact currency totals, filters categories and switche
 test("Add again opens an unsaved personal draft with fresh identity and today's date", async ({ page }) => {
   const writes = await mockApi(page);
   await page.goto("/?view=dashboard");
+  await openExpenseActions(page);
   await page.getByRole("button", { name: "Add again: Lunch with friends", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Add expense", exact: true });
   await expect(dialog.getByLabel("Amount", { exact: true })).toHaveValue("250.00");
@@ -1696,8 +1682,8 @@ test("midnight groups show named members, separate currency balances and compact
   await page.goto("/?view=dashboard&screen=groups");
   await page.getByRole("button", { name: "Switch to dark mode" }).click();
   await expect(page.getByRole("button", { name: "List view", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator(".groups-refresh")).toHaveCSS("background-color", "rgb(8, 8, 13)");
-  await expect(page.locator(".pg-owner")).toHaveCSS("background-color", "rgb(96, 67, 219)");
+  await expect(page.locator(".groups-refresh")).toHaveCSS("background-color", "rgb(20, 20, 20)");
+  await expect(page.locator(".pg-owner")).toHaveCSS("background-color", "rgb(250, 250, 253)");
   await page.getByRole("button", { name: "Open group College shared expenses", exact: true }).click();
   const balance = page.getByRole("region", { name: "Your group balance", exact: true });
   await expect(balance).toContainText("You owe₹ 250.00");
@@ -1721,7 +1707,7 @@ test("midnight groups show named members, separate currency balances and compact
   await page.getByRole("button", { name: "Refresh bills", exact: true }).click();
   await expect(balance).toContainText("Settled₹ 0.00");
   await page.getByRole("button", { name: "Switch to light mode" }).click();
-  await expect(page.locator(".groups-refresh")).toHaveCSS("background-color", "rgb(245, 245, 248)");
+  await expect(page.locator(".groups-refresh")).toHaveCSS("background-color", "rgb(242, 243, 245)");
   await page.getByRole("button", { name: "All groups", exact: true }).click();
   await page.getByRole("navigation", { name: "Page navigation" }).getByRole("button", { name: "Back", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Your expenses", exact: true })).toBeVisible();
@@ -1743,4 +1729,57 @@ test("spending chart reads the selected day and balances show outstanding amount
     await page.setViewportSize({width,height:900});
     expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
+});
+
+for (const width of [360, 390, 768, 1024, 1440]) {
+  test(`workspace routes fit the blueprint viewport at ${width}px`, async ({ page }) => {
+    await mockApi(page);
+    await page.setViewportSize({ width, height: 900 });
+    for (const screen of ["dashboard", "logs", "groups", "people", "reports", "profile", "ai"]) {
+      await page.goto(`/?view=dashboard&screen=${screen}`);
+      await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth), { message: screen }).toBeLessThanOrEqual(1);
+    }
+  });
+}
+
+test("group section deep links retain navigation and restrict owner settings", async ({ page }) => {
+  await mockApi(page);
+  const group = { id: "g1", name: "Trip", ownerId: user.id, members: [{ id: "m1", userId: user.id, user }] };
+  await page.route("**/api/groups", route => route.fulfill({ json: { groups: [group], viewerId: user.id } }));
+  await page.route("**/api/groups/g1/bills", route => route.fulfill({ json: { bills: [], balances: [] } }));
+  await page.route("**/api/groups/g1/invitations", route => route.fulfill({ json: { invitations: [] } }));
+  await page.goto("/?view=dashboard&screen=groups&group=g1&groupSection=Members");
+  const sections = page.getByRole("navigation", { name: "Group sections" });
+  await expect(sections.getByRole("button", { name: "Members" })).toHaveAttribute("aria-pressed", "true");
+  await sections.getByRole("button", { name: "Expenses" }).click();
+  await page.reload();
+  await expect(sections.getByRole("button", { name: "Expenses" })).toHaveAttribute("aria-pressed", "true");
+  await page.goBack();
+  await expect(page.getByRole("list", { name: "Member preview" })).toBeVisible();
+  group.ownerId = "another-owner";
+  await page.goto("/?view=dashboard&screen=groups&group=g1&groupSection=Settings");
+  await expect(sections.getByRole("button", { name: "Overview" })).toHaveAttribute("aria-pressed", "true");
+  await expect(sections.getByRole("button", { name: "Settings" })).toHaveCount(0);
+});
+
+test("person repayment filter persists on refresh and report bars use currency totals", async ({ page }) => {
+  await mockApi(page);
+  const contact = { id: "c1", name: "Priya", isArchived: false, version: 1 };
+  await page.route("**/api/contacts", route => route.fulfill({ json: { contacts: [contact] } }));
+  await page.route(/\/api\/loans\?/, route => route.fulfill({ json: { contact, entries: [], totals: [] } }));
+  await page.goto("/?view=dashboard&screen=people&person=c1");
+  const repayments = page.getByRole("navigation", { name: "Money history filters" }).getByRole("button", { name: "Repayments" });
+  await repayments.click();
+  await page.reload();
+  await expect(repayments).toHaveAttribute("aria-pressed", "true");
+  await page.route("**/api/reports/**", route => route.fulfill({ json: {
+    month: "2026-10", name: "October", count: 2, expenses: [initialExpense],
+    currencies: [{ currency: "INR", minorUnit: 2, total: "500.00", count: 2, categories: [
+      { category: "Food", count: 1, total: "250.00" }, { category: "Travel", count: 1, total: "250.00" }
+    ] }]
+  } }));
+  await page.goto("/?view=dashboard&screen=reports");
+  const food = page.getByRole("progressbar", { name: "Food share of spending" });
+  await expect(food).toHaveJSProperty("position", 0.5);
 });

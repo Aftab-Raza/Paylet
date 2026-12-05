@@ -4,15 +4,16 @@ import BrandMark from "./BrandMark";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { api } from "../lib/api";
-import { useGroupInvitations } from "../hooks/useGroupInvitations";
+import type { useGroupInvitations } from "../hooks/useGroupInvitations";
 import "./groups.css";
 import "./groups-refresh.css";
 import GroupBills from "./GroupBills";
 import type { GroupBalance } from "./GroupBills";
 import { currencyLabel } from "../lib/currencyLabel";
 import SettlementNotifications from "./SettlementNotifications";
-import { ChevronLeft, ChevronRight, LayoutGrid, List, ChevronDown, Users, UserPlus, Mail, Plus, RefreshCw, Send } from "./SolidIcons";
+import { ChevronLeft, ChevronRight, LayoutGrid, List, ChevronDown, Users, UserPlus, Mail, Plus, RefreshCw, Send } from "lucide-react";
 import Modal from "./Modal";
+import SectionPicker from "./SectionPicker";
 import { useHistoryParam } from "../lib/navigation";
 
 type Person = { id: string; username: string; displayName: string; avatarUrl?: string | null };
@@ -31,6 +32,10 @@ function GroupDetails({ group, owner, viewerId, onChange, onBack }: {
   group: Group; owner: boolean; viewerId: string; onChange: () => void; onBack: () => void;
 }) {
   const notify = useSuccessToast();
+  const [requestedSection, setSection] = useHistoryParam("groupSection");
+  const sections = owner ? ["Overview","Expenses","Members","Settings"] : ["Overview","Expenses","Members"];
+  const section = sections.includes(requestedSection ?? "") ? requestedSection! : "Overview";
+  const visible = (name: string) => section === "Overview" || section === name;
   const [memberMode, setMemberMode] = useState<"username" | "people">("username");
   const [peopleSearch, setPeopleSearch] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -117,7 +122,8 @@ function GroupDetails({ group, owner, viewerId, onChange, onBack }: {
     <section className="pg-your-balance" aria-label="Your group balance"><div><h2>Your balance</h2><p className="pg-muted">After confirmed repayments</p></div><div className="pg-your-balance-values">
       {balances === null ? <p className="pg-muted">Your balance appears when group bills load.</p> : viewerBalances?.length === 0 ? <p className="pg-muted">No recorded balance for you in this group.</p> : viewerBalances?.map(balance => <div className={`pg-your-balance-value ${balance.net.startsWith("-") ? "pg-balance-owe" : "pg-balance-receive"}`} key={balance.currency}><span>{/^0(?:\.0+)?$/.test(balance.net) ? "Settled" : balance.net.startsWith("-") ? "You owe" : "To receive"}</span><strong>{currencyLabel(balance.currency)} {balance.net.replace(/^-/, "")}</strong></div>)}
     </div></section>
-    <section className="pg-panel pg-member-panel">
+    <SectionPicker label="Group sections" choices={sections} current={section} select={setSection} disabled={busy}/>
+    <div hidden={!visible("Members")}><section className="pg-panel pg-member-panel">
       <div className="pg-members-heading"><h2>Members</h2><button className="pg-member-toggle" aria-label="People in this group" aria-expanded={membersOpen} aria-controls="pg-member-list" onClick={() => setMembersOpen(!membersOpen)}><span>{membersOpen ? "Hide members" : `View all (${group.members.length})`}</span><ChevronDown size={18} className={membersOpen ? "pg-chevron-open" : ""}/></button></div>
       <div className="pg-member-preview" role="list" aria-label="Member preview" hidden={membersOpen}>{group.members.slice(0,5).map(member => <div role="listitem" key={member.id} title={member.user.displayName}><MemberAvatar person={member.user}/><span>{member.user.displayName}{member.userId === viewerId ? " (You)" : ""}</span><small>{member.userId === group.ownerId ? "Owner" : (member.offline || !member.userId) ? "Not on Paylet" : "Member"}</small></div>)}{group.members.length > 5 && <span className="pg-member-more">+{group.members.length - 5} more</span>}</div>
       <div id="pg-member-list" role="region" aria-label="All group members" tabIndex={membersOpen ? 0 : -1} hidden={!membersOpen}>
@@ -129,8 +135,8 @@ function GroupDetails({ group, owner, viewerId, onChange, onBack }: {
         <p className="pg-muted">Your personal expenses and private lending records stay private.</p>
       </div>
     </section>
-    <GroupBills key={group.id} groupId={group.id} members={group.members} viewerId={viewerId} ownerId={group.ownerId} onBalances={setBalances}/>
-    {owner && <details className="pg-panel pg-stack pg-add-member"><summary><h2><UserPlus size={18} aria-hidden="true"/>Add member</h2><span>{sent.filter(item => item.status === "PENDING").length > 0 ? `${sent.filter(item => item.status === "PENDING").length} pending` : "Invite or add someone"}</span><ChevronDown size={18} aria-hidden="true"/></summary><div className="pg-management-body">
+    </div><div hidden={!visible("Expenses")}><GroupBills key={group.id} groupId={group.id} members={group.members} viewerId={viewerId} ownerId={group.ownerId} onBalances={setBalances}/></div>
+    {owner && visible("Members") && <details className="pg-panel pg-stack pg-add-member"><summary><h2><UserPlus size={18} aria-hidden="true"/>Add member</h2><span>{sent.filter(item => item.status === "PENDING").length > 0 ? `${sent.filter(item => item.status === "PENDING").length} pending` : "Invite or add someone"}</span><ChevronDown size={18} aria-hidden="true"/></summary><div className="pg-management-body">
       <div className="pg-between"><div className="pg-member-tabs" role="group" aria-label="Add member method"><button className="button button-outline" aria-pressed={memberMode === "username"} onClick={() => setMemberMode("username")}>Via username</button><button className="button button-outline" aria-pressed={memberMode === "people"} onClick={() => setMemberMode("people")}>From private People</button></div></div>
       {memberMode === "people" && <>
         <label className="pg-stack">Search private People<input type="search" placeholder="Search by name" value={peopleSearch} onChange={(event) => { setPeopleSearch(event.target.value); setOfflineContactId(""); }}/></label>
@@ -155,7 +161,7 @@ function GroupDetails({ group, owner, viewerId, onChange, onBack }: {
         {sentError ? <p className="pg-error" role="alert">{sentError}</p> : sentLoading ? <p role="status">Loading invitations…</p> : sent.length === 0 ? <p className="pg-muted">No invitations sent yet.</p> : sent.map((item) => <div className="pg-row" key={item.id}><div className="pg-grow"><strong>{item.recipient.displayName}</strong><p>@{item.recipient.username}</p></div><span className={`pg-tag pg-${item.status.toLowerCase()}`}>{item.status.toLowerCase()}</span>{item.status !== "ACCEPTED" && !group.members.some((member) => member.userId === item.recipient.id) && <button className="button button-outline" disabled={busy} onClick={() => void resend(item.recipient.username)}>Resend</button>}</div>)}
         </div>
       </div></details>}
-    {owner && <section className="pg-panel pg-stack pg-settings-card"><button className="pg-member-toggle" aria-expanded={settingsOpen} aria-controls="pg-settings-content" onClick={() => setSettingsOpen(!settingsOpen)}><span>Group settings</span><ChevronDown size={20} className={settingsOpen ? "pg-chevron-open" : ""}/></button>
+    {owner && visible("Settings") && <section className="pg-panel pg-stack pg-settings-card"><button className="pg-member-toggle" aria-expanded={settingsOpen} aria-controls="pg-settings-content" onClick={() => setSettingsOpen(!settingsOpen)}><span>Group settings</span><ChevronDown size={20} className={settingsOpen ? "pg-chevron-open" : ""}/></button>
       <div id="pg-settings-content" className="pg-stack" hidden={!settingsOpen}>
       <form className="pg-inline" onSubmit={(event) => void save(event, "rename")}>
         <div className="pg-grow"><label htmlFor="pg-name">Group name</label><input id="pg-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required disabled={busy}/></div>
@@ -168,7 +174,7 @@ function GroupDetails({ group, owner, viewerId, onChange, onBack }: {
   </>;
 }
 
-export default function Groups({ onBack }: { onBack: () => void; initialGroupId?: string | null }) {
+export default function Groups({ onBack, invites }: { invites: ReturnType<typeof useGroupInvitations>; onBack: () => void; initialGroupId?: string | null }) {
   const notify = useSuccessToast();
   const manualRefresh = useRef(false);
   const [refreshing, setRefreshing] = useState(true);
@@ -183,7 +189,6 @@ export default function Groups({ onBack }: { onBack: () => void; initialGroupId?
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const invites = useGroupInvitations();
   useEffect(() => {
     const controller = new AbortController();
     api<Listing>("/groups", { signal: controller.signal })
@@ -232,7 +237,7 @@ export default function Groups({ onBack }: { onBack: () => void; initialGroupId?
             {visible.map((group) => <article className="pg-gallery-item" key={group.id}>
               <button className="pg-group-tile" aria-label={`Open group ${group.name}`} disabled={busy || !!draft} onClick={() => { setSelectedId(group.id); setNotice(""); setError(""); }}>
                 <span className="pg-avatar pg-avatar-large" aria-hidden="true">{initials(group.name)}</span>
-                <span className="pg-tile-copy"><strong>{group.name}</strong><small>{group.members.length} {group.members.length === 1 ? "member" : "members"}</small></span>
+                <span className="pg-tile-copy"><strong>{group.name}</strong><small className="group-member-count"><span className="group-face-stack" aria-hidden="true">{group.members.slice(0, 3).map(member => member.user && <MemberAvatar key={member.id} person={member.user}/>)}</span>{group.members.length} {group.members.length === 1 ? "member" : "members"}</small></span>
                 <span className={`pg-tag pg-gallery-role ${group.ownerId === data?.viewerId ? "pg-owner" : ""}`}>{group.ownerId === data?.viewerId ? "Owner" : "Member"}</span><span className="pg-tile-open" aria-hidden="true"><ChevronRight size={18}/></span>
               </button>
             </article>)}

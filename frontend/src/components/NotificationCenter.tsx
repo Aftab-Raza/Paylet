@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Bell, Check, ChevronRight, RefreshCw } from "./SolidIcons";
+import { Bell, Check, ChevronRight, RefreshCw } from "lucide-react";
 import { api } from "../lib/api";
 import { currencyLabel } from "../lib/currencyLabel";
 import { useSuccessToast } from "../lib/successToast";

@@ -1,24 +1,24 @@
 /* The signed-in palette also reaches native dialogs and the sibling toast outlet. */
 :root:has(.paylet-workspace) {
-  --canvas: #f5f5f8; --panel: #fff; --inset: #f0f0f5; --ink: #181820;
-  --secondary: #555563; --line: #dcdce4; --plot: #5d43e4; --tint: #ede9ff;
+  --canvas: #f2f3f5; --panel: #fff; --inset: #f0f0f5; --ink: #101010;
+  --secondary: #555563; --line: #e5e7eb; --plot: #155ec2; --tint: #ecf3ff;
 }
 :root[data-theme="dark"]:has(.paylet-workspace) {
-  --canvas: #08080d; --panel: #101015; --inset: #1c1c23; --ink: #fafafd;
-  --secondary: #b8b8c5; --line: #313139; --plot: #a696ff; --tint: #29233f;
+  --canvas: #141414; --panel: #222222; --inset: #2c2c2c; --ink: #fafafd;
+  --secondary: #b8b8c5; --line: #414141; --plot: #80b4ff; --tint: #202d40;
 }
 :root[data-theme]:has(.paylet-workspace),
 :root[data-theme] .paylet-workspace :is(.signed-in-page,.pg-page.groups-refresh,.pqa) {
   --page-bg: var(--canvas); --surface: var(--panel); --surface-alt: var(--inset);
   --text: var(--ink); --muted: var(--secondary); --border: var(--line);
   --purple: var(--plot); --blue-text: var(--plot); --brand-accent-text: var(--plot);
-  --theme-action: #6043db; --brand-accent: var(--theme-action); --brand-accent-soft: var(--tint);
-  --theme-action-text: white; --theme-feature: var(--inset); --theme-feature-text: var(--ink);
-  --group-accent: var(--theme-action); --group-accent-ink: white; --app-on-action: white;
+  --theme-action: var(--ink); --brand-accent: var(--theme-action); --brand-accent-soft: var(--tint);
+  --theme-action-text: var(--canvas); --theme-feature: var(--inset); --theme-feature-text: var(--ink);
+  --group-accent: var(--theme-action); --group-accent-ink: var(--canvas); --app-on-action: white;
 }
 .paylet-workspace { min-height: 100dvh; background: var(--canvas); color: var(--ink); }
 .paylet-workspace, .paylet-workspace :is(button,input,textarea,select,h1,h2,h3), body:has(.paylet-workspace) .success-toast {
-  font-family: "Be Vietnam Pro",sans-serif;
+  font-family: "Ledger Inter", "Be Vietnam Pro", sans-serif;
 }
 .paylet-icon { display:inline-flex; align-items:center; justify-content:center; flex:none; vertical-align:middle; line-height:1; font-style:normal; }
 .workspace-rail { display:none; }
@@ -158,4 +158,108 @@
   }
   .paylet-workspace .workspace-overview .month-toolbar .refresh-label { display: none; }
   .paylet-workspace .workspace-overview .month-toolbar .refresh-button { padding: 0; justify-content: center; }
+}
+
+/* A shared ledger surface for overview, records and detail pages. */
+.paylet-workspace { --card-radius: 22px; --panel-padding: clamp(16px,2vw,26px); }
+.paylet-workspace .lucide, body:has(.paylet-workspace) .success-toast .lucide { stroke-width:1.65; flex:none; }
+:root[data-theme] .paylet-workspace :is(.signed-in-page,.pqa) h1 { font-size:clamp(1.85rem,3vw,2.5rem); font-weight:450; letter-spacing:-.035em; }
+:root[data-theme] .paylet-workspace :is(.signed-in-page,.pqa) h2 { font-weight:500; letter-spacing:-.025em; }
+:root[data-theme] .paylet-workspace :is(.profile-panel,.expense-list,.spending-chart,.daily-spend,.workspace-shortcuts,.loan-summary-section,.workspace-overview,.pg-panel,.pqa-card,.notification-panel,.paylet-modal) { border-radius:var(--card-radius); background:var(--panel); border-color:transparent; box-shadow:none; }
+:root[data-theme] .paylet-workspace .home-page .summary-grid :is(.summary-card,.balance-metric) { background:transparent; border:0; box-shadow:none; border-radius:0; padding:12px; border-inline-start:1px solid var(--line); }
+:root[data-theme] .paylet-workspace .home-page .summary-grid :is(p,strong,.lucide) { color:var(--ink); }
+:root[data-theme] .paylet-workspace .home-page .summary-grid strong { font-weight:500; }
+:root[data-theme] .paylet-workspace .home-page .summary-grid p > svg { padding:0; border:0; border-radius:0; background:none; color:var(--secondary); }
+:root[data-theme] .paylet-workspace .home-page .expense-row { border:0; border-top:1px solid var(--line); border-radius:0; margin:0; padding:14px 4px; box-shadow:none; }
+:root[data-theme] .paylet-workspace .home-page .expense-row .transaction-icon,
+:root[data-theme] .paylet-workspace .workspace-shortcuts .quick-actions .action-symbol { background:var(--inset); color:var(--ink); box-shadow:none; border:0; }
+:root[data-theme] .paylet-workspace .workspace-shortcuts .quick-actions button { background:transparent; }
+:root[data-theme] .paylet-workspace .workspace-shortcuts .quick-actions button:hover { background:var(--inset); }
+.ledger-actions summary { display:grid; place-items:center; cursor:pointer; list-style:none; min-width:40px; min-height:40px; border-radius:10px; }
+.ledger-actions summary::-webkit-details-marker { display:none; }
+.ledger-actions summary:hover,.ledger-actions[open] summary { background:var(--inset); }
+.ledger-actions[open] .expense-row-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; }
+.ledger-actions summary:focus-visible { outline:2px solid var(--plot); }
+.ledger-loading { padding:12px 0; color:var(--secondary); }
+.ledger-loading span { display:block; margin-top:8px; width:100%; height:58px; background:var(--inset); border-radius:10px; }
+:root[data-theme] .paylet-workspace :is(.pg-group-tile,.person-card,.shared-payment-card,.notification-item,.pqa-examples button,.report-section) { border-radius:16px; box-shadow:none; background:var(--panel); border-color:var(--line); }
+:root[data-theme] .paylet-workspace :is(.lent-summary,.borrowed-summary) { background:var(--inset); color:var(--ink); border:0; box-shadow:none; }
+:root[data-theme] .paylet-workspace .loan-summary-card :is(p,dt,dd,strong,svg) { color:var(--ink); }
+:root[data-theme] .paylet-workspace :is(.dashboard-fab,.dashboard-add-expense)::after { animation:none; }
+@media(min-width:1100px) {
+ .paylet-workspace { padding-left:0; }
+ .paylet-workspace .workspace-rail { display:flex; position:static; width:auto; inset:auto; padding:0; margin:0; flex-direction:row; align-items:center; gap:clamp(12px,2vw,32px); background:transparent; border:0; overflow:visible; }
+ .workspace-rail .brand { margin:0; }
+ .workspace-rail nav { display:flex; align-items:center; gap:2px; }
+ .workspace-rail nav button { border-radius:0; background:transparent; padding:8px; }
+ .workspace-rail nav button .lucide { display:none; }
+ .workspace-rail nav button[aria-current="page"] { background:transparent; box-shadow:inset 0 -2px var(--ink); }
+ .workspace-top-title,.paylet-workspace header:has(.workspace-rail) > .brand { display:none; }
+ :root[data-theme] .paylet-workspace :is(.app-header,.pqa-header,.pg-between):has(.workspace-rail) { background:transparent; border:0; padding:12px 0; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+}
+:root[data-theme] .paylet-workspace .profile-panel.person-card { padding:20px; border:1px solid var(--line); background:var(--panel); }
+:root[data-theme] .paylet-workspace .person-card .person-money { background:transparent; border:0; padding-inline:0; }
+:root[data-theme] .paylet-workspace .person-card .person-money dd,
+:root[data-theme] .paylet-workspace .pg-your-balance-value strong,
+:root[data-theme] .paylet-workspace .report-page .summary-card strong { font-weight:500; font-variant-numeric:tabular-nums; }
+:root[data-theme] .paylet-workspace .report-table { border-collapse:collapse; }
+:root[data-theme] .paylet-workspace .report-table th { color:var(--secondary); font-weight:500; background:var(--inset); }
+:root[data-theme] .paylet-workspace .report-table td { padding-block:12px; border-bottom:1px solid var(--line); }
+:root[data-theme] .paylet-workspace :is(.pqa-steps,.profile-actions,.notification-actions) { gap:8px; }
+:root[data-theme] .paylet-workspace :is(.pg-tag,.pg-gallery-role,.activity-count) { border-radius:99px; font-weight:500; }
+:root[data-theme] .paylet-workspace .workspace-shortcuts .quick-actions .action-symbol,
+:root[data-theme] .paylet-workspace .workspace-shortcuts .quick-actions button .action-symbol > svg { color:var(--ink); }
+:root[data-theme] .paylet-workspace .home-page :is(.expense-list,.spending-chart) { width:100%; max-width:none; }
+:root[data-theme] .paylet-workspace .home-page .expense-row-right { display:flex; align-items:center; justify-content:flex-end; gap:12px; }
+.paylet-workspace .ledger-actions { width:auto; min-width:0; }
+@media(max-width:560px) { .paylet-workspace .ledger-actions[open] { flex-basis:100%; } }
+:root[data-theme] .paylet-workspace .people-profile-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:0; padding:0 clamp(12px,2vw,24px); border-radius:var(--card-radius); background:var(--panel); }
+:root[data-theme] .paylet-workspace .people-profile-grid .profile-panel.person-card { display:grid; grid-template-columns:minmax(180px,1fr) minmax(200px,1fr) auto; align-items:center; gap:16px; border:0; border-bottom:1px solid var(--line); border-radius:0; margin:0; padding:16px 0; background:transparent; }
+.paylet-workspace .people-profile-grid .person-identity { display:grid; grid-template-columns:40px 1fr; align-items:center; gap:3px 12px; text-align:start; }
+.paylet-workspace .people-profile-grid .person-identity .contact-avatar { width:40px; height:40px; margin:0; }
+.paylet-workspace .people-profile-grid .person-identity h2 { font-size:1rem; }
+.paylet-workspace .people-profile-grid .person-money { text-align:start; }
+:root[data-theme] .paylet-workspace .pg-page .pg-transaction-heading { padding-block:10px; }
+:root[data-theme] .paylet-workspace .pg-page .pg-personal-split { background:var(--inset); color:var(--ink); border-radius:10px; box-shadow:none; }
+@media(max-width:800px) {
+ :root[data-theme] .paylet-workspace .people-profile-grid .profile-panel.person-card { grid-template-columns:minmax(0,1fr); justify-items:stretch; gap:10px; }
+}
+.ledger-month-short { display:none; }
+@media(max-width:360px) {
+ .ledger-month-field { position:relative; }
+ .ledger-month-short { display:flex; align-items:center; justify-content:center; height:44px; border:1px solid var(--line); border-radius:10px; background:var(--panel); font-size:.85rem; }
+ .ledger-month-field:focus-within { outline:2px solid var(--plot); border-radius:10px; }
+ .ledger-month-field input[type="month"] { position:absolute; inset:0; opacity:0; }
+}
+@media(max-width:800px) {
+ :root[data-theme] .paylet-workspace .person-card .person-card-open { inset:8px 0 auto; height:62px; width:100%; }
+}
+
+@font-face { font-family:"Ledger Inter"; font-style:normal; font-weight:100 900; font-display:swap; src:url("/fonts/inter/inter-latin.woff2") format("woff2"); }
+:root { --ledger-radius:24px; --field-radius:12px; }
+:root[data-theme] .paylet-workspace { --card-radius:var(--ledger-radius); }
+.section-picker { display:flex; gap:4px; flex-wrap:wrap; margin:12px 0 20px; border-bottom:1px solid var(--line); }
+.section-picker button { padding:10px 12px; min-height:44px; border:0; border-radius:0; background:transparent; color:var(--secondary); font:inherit; font-size:14px; }
+.section-picker button[aria-pressed=true] { color:var(--ink); box-shadow:inset 0 -2px var(--ink); }
+.category-share { display:block; width:min(180px,100%); height:5px; margin-top:6px; border:0; border-radius:3px; overflow:hidden; appearance:none; accent-color:var(--plot); }
+.category-share::-webkit-progress-bar { background:var(--inset); }
+.category-share::-webkit-progress-value { background:var(--plot); }
+:root[data-theme] .paylet-workspace :is(input:not([type=checkbox],[type=radio],[type=range]),textarea,select) { border-radius:var(--field-radius); }
+:root[data-theme] .paylet-workspace .button:not(.icon-button) { border-radius:999px; }
+:root[data-theme] .paylet-workspace .paylet-modal { padding:clamp(18px,3vw,32px); border-radius:var(--ledger-radius); }
+:root[data-theme] :is(.auth-layout,.recovery-page,.testimonials-page) { --surface:#fff; --surface-alt:#f2f3f5; --page-bg:#f2f3f5; --text:#101010; --muted:#595959; --border:#e5e7eb; --theme-action:#101010; --theme-action-text:#fff; --purple:#155ec2; background:var(--page-bg); color:var(--text); font-family:"Ledger Inter",sans-serif; }
+:root[data-theme=dark] :is(.auth-layout,.recovery-page,.testimonials-page) { --surface:#222; --surface-alt:#2c2c2c; --page-bg:#141414; --text:#fafafa; --muted:#bdbdbd; --border:#414141; --theme-action:white; --theme-action-text:#141414; --purple:#80b4ff; }
+:root[data-theme] :is(.auth-layout .auth-card,.recovery-page .recovery-panel) { padding:clamp(18px,4vw,40px); border-radius:var(--ledger-radius); background:var(--surface); }
+@media(max-width:560px) {
+ .paylet-workspace .page-navigation { gap:3px; }
+ .paylet-workspace .page-navigation .notification-center > summary { width:40px; }
+ .paylet-workspace .report-table-wrap { max-width:100%; overflow-x:auto; }
+}
+
+.group-member-count,.group-face-stack { display:inline-flex; align-items:center; }
+.group-member-count { gap:6px; }
+.paylet-workspace .group-face-stack .pg-avatar { width:22px; height:22px; margin:0; border:2px solid var(--panel); font-size:9px; }
+.group-face-stack .pg-avatar + .pg-avatar { margin-inline-start:-6px; }
+@media(min-width:768px) {
+ :root[data-theme] .paylet-workspace dialog.expense-drawer { position:fixed; inset:0 0 0 auto; margin:0; width:min(460px,100vw); height:100dvh; max-height:100dvh; border-radius:24px 0 0 24px; overflow:auto; }
 }

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { Moon, Sun } from "./SolidIcons";
+import { Moon, Sun } from "lucide-react";
 
 function subscribe(onChange: () => void) {
   const observer = new MutationObserver(onChange);

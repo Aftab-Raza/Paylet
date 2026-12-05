@@ -20,9 +20,9 @@ import Groups from "./Groups";
 import NotificationCenter from "./NotificationCenter";
 import SpendingChart from "./SpendingChart";
 import ExpenseCategorySelect from "./ExpenseCategorySelect";
-import { useGroupInvitations } from "../hooks/useGroupInvitations";
+import { WorkspaceInvitations, useGroupInvitations } from "../hooks/useGroupInvitations";
 import "./groups.css";
-import { CopyPlus, ArrowDownLeft, ArrowUpLeft, BarChart3, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, CircleSlash, History, Pencil, Plus, ReceiptText, RefreshCw, Search, Sparkles, UserRound, UserPlus, Users, Wallet, Utensils, ShoppingBasket, Bus, ShoppingBag, House, HeartPulse, GraduationCap, Film, Zap } from "./SolidIcons";
+import { MoreHorizontal, CopyPlus, ArrowDownLeft, ArrowUpLeft, BarChart3, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, CircleSlash, History, Pencil, Plus, ReceiptText, RefreshCw, Search, Sparkles, UserRound, UserPlus, Users, Wallet, Utensils, ShoppingBasket, Bus, ShoppingBag, House, HeartPulse, GraduationCap, Film, Zap } from "lucide-react";
 import Modal from "./Modal";
 import InvitePaylet from "./InvitePaylet";
 import { openScreen, useScreen } from "../lib/navigation";
@@ -102,13 +102,18 @@ function emptyExpense(user: User): Expense {
     };
 }
 
-export default function Dashboard({
+export default function Dashboard(props: Props) {
+    const invitations = useGroupInvitations();
+    return <WorkspaceInvitations.Provider value={invitations}><DashboardContent {...props} groupInvites={invitations}/></WorkspaceInvitations.Provider>;
+}
+
+function DashboardContent({ groupInvites,
     user,
     onUserChange,
     onLogout,
     logoutBusy,
     logoutError,
-}: Props) {
+}: Props & {groupInvites: ReturnType<typeof useGroupInvitations>}) {
     const notifySuccess = useSuccessToast();
     const today = todayIn(user.timezone);
     const currentMonth = today.slice(0, 7);
@@ -124,7 +129,7 @@ export default function Dashboard({
     const [showVoided, setShowVoided] = useState(false);
     const [voidTarget, setVoidTarget] = useState<Expense | null>(null);
     const [metricsHost, setMetricsHost] = useState<HTMLDivElement | null>(null);
-    const groupInvites = useGroupInvitations();
+
 
     const [month, setMonth] = useState(
         () => {
@@ -372,7 +377,7 @@ export default function Dashboard({
 
     if (showGroups) {
         return (
-            <Groups
+            <Groups invites={groupInvites}
                 onBack={() => {
                     setShowGroups(false);
                     setRefresh((value) => value + 1);
@@ -454,8 +459,9 @@ export default function Dashboard({
 
     return (
         <main className={`signed-in-page home-page${showLogs ? " monthly-logs-page" : ""}`}>
-            {!showLogs && <WorkspaceRail disabled={disabled || Boolean(draft)}/>}
+            
             <header className="app-header">
+                {!showLogs && <WorkspaceRail disabled={disabled || Boolean(draft)}/>}
                 <a className="brand" href="/">
                     <BrandMark />
                     <span>Paylet.</span>
@@ -474,7 +480,7 @@ export default function Dashboard({
                 <section className="workspace-overview">
                 <div className="dashboard-heading">
                     <div>
-                        {showLogs ? <h1>Monthly expense logs</h1> : <><p className="dashboard-greeting">Hello, {user.displayName} 👋</p><h1>Your expenses</h1></>}
+                        {showLogs ? <h1>Monthly expense logs</h1> : <><p className="dashboard-greeting">Hello, {user.displayName}</p><h1>Your expenses</h1></>}
 
                         {showLogs && <p className="form-description">{monthLabel} · All your expenses, organized by date.</p>}
                     </div>
@@ -495,7 +501,8 @@ export default function Dashboard({
                 <label className="workspace-month-label" htmlFor="expense-month">Month</label>
                 <div className="month-toolbar">
                     <button type="button" className="button button-outline icon-button" title="Previous month" aria-label="Previous month" disabled={disabled || month === "1900-01"} onClick={() => shiftMonth(-1)}><ChevronLeft size={20} /></button>
-                    <div>
+                    <div className="ledger-month-field">
+                        <span aria-hidden="true" className="ledger-month-short">{new Intl.DateTimeFormat("en-IN", {month: "short", year: "numeric", timeZone: "UTC"}).format(new Date(month + "-01T00:00:00Z"))}</span>
                         <input
                             id="expense-month"
                             type="month"
@@ -541,7 +548,7 @@ export default function Dashboard({
                     </p>
                 )}
                 {!ready && !error && (
-                    <p role="status">Loading expenses…</p>
+                    <div className="ledger-loading" role="status">Loading expenses…<span aria-hidden="true"/></div>
                 )}
 
                 {!showLogs && ready && loaded && (
@@ -572,7 +579,7 @@ export default function Dashboard({
                 </div>}
 
                 {draft && (
-                    <Modal title={editing ? "Edit expense" : "Add expense"} busy={disabled} onClose={() => { setDraft(null); setError(""); }}>
+                    <Modal className="expense-drawer" title={editing ? "Edit expense" : "Add expense"} busy={disabled} onClose={() => { setDraft(null); setError(""); }}>
                         {error && <p className="error-message" role="alert">{error}</p>}
 
                         <form onSubmit={saveExpense}>
@@ -791,7 +798,7 @@ export default function Dashboard({
                                         {currencyLabel(expense.currency)} {expense.amount}
                                     </strong>
 
-                                    <div className="expense-row-actions">
+                                    <details className="ledger-actions"><summary aria-label={`Actions for ${expense.purpose}`} title="Expense actions"><MoreHorizontal size={18}/></summary><div className="expense-row-actions">
                                         {!expense.voidedAt && expense.source !== "SHARED" && <button type="button" className="button button-outline" title="Add again" aria-label={`Add again: ${expense.purpose}`} disabled={disabled || Boolean(draft)} onClick={() => repeatExpense(expense)}><CopyPlus size={18} aria-hidden="true"/><span className="expense-action-label">Add again</span></button>}
                                         {!expense.voidedAt && expense.source !== "SHARED" && (
                                             <>
@@ -836,7 +843,7 @@ export default function Dashboard({
                                         ) : (
                                             <button type="button" className="button button-outline" title="History" disabled={disabled} onClick={() => void openHistory(expense)}><History size={18} aria-hidden="true" /><span className="expense-action-label">History</span></button>
                                         )}
-                                    </div>
+                                    </div></details>
                                 </div>
                             </article>
                             </Fragment>

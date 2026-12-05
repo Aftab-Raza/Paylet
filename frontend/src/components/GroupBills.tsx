@@ -1,4 +1,4 @@
-import { ArrowUpRight, History, ReceiptText, RefreshCw, Trash2 } from "./SolidIcons";
+import { ArrowUpRight, History, ReceiptText, RefreshCw, Trash2 } from "lucide-react";
 import Modal from "./Modal";
 import { useSuccessToast } from "../lib/successToast";
 import { useEffect, useRef, useState } from "react";

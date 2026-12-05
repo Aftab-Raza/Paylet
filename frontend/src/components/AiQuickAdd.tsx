@@ -5,7 +5,7 @@ import { currencyLabel } from "../lib/currencyLabel";
 import type { FormEvent } from "react";
 import { api } from "../lib/api";
 import "./ai-quick-add.css";
-import { Camera, Check, CheckCircle2, FileImage, ImagePlus, LoaderCircle, Pencil, ReceiptText, ScanLine, Trash2, Type, Wallet } from "./SolidIcons";
+import { Camera, Check, CheckCircle2, FileImage, ImagePlus, LoaderCircle, Pencil, ReceiptText, ScanLine, Trash2, Type, Wallet } from "lucide-react";
 import { useNavigationGuard } from "../lib/navigation";
 
 type Intent = "EXPENSE" | "LENT" | "BORROWED" | "REPAYMENT_RECEIVED" | "REPAYMENT_PAID";

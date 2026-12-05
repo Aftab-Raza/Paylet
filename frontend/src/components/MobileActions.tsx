@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
-import { Menu } from "./SolidIcons";
+import { Menu } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
 
 export default function MobileActions({ children, menu }: { children: ReactNode; menu?: ReactNode }) {

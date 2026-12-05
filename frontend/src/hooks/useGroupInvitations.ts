@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { createContext, useEffect, useState } from "react";
 import { api } from "../lib/api";
 
 export type GroupInvitation = {
@@ -51,3 +51,5 @@ export function useGroupInvitations() {
   }, []);
   return { invitations, loading, error, refresh: notifyGroupInvitationsChanged };
 }
+
+export const WorkspaceInvitations = createContext<ReturnType<typeof useGroupInvitations> | null>(null);

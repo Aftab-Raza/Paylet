@@ -3,7 +3,7 @@ import { zeroExpenseTotal } from "../lib/dailyExpenseTotals";
 import { useEffect, useState } from "react";
 import { currencyLabel } from "../lib/currencyLabel";
 import { api } from "../lib/api";
-import { ArrowDownLeft, ArrowUpRight, RefreshCw } from "./SolidIcons";
+import { ArrowDownLeft, ArrowUpRight, RefreshCw } from "lucide-react";
 
 type CurrencyTotal = {
   currency: string;

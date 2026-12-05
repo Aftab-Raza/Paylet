@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Plus } from "./SolidIcons";
+import { Plus } from "lucide-react";
 import { api } from "../lib/api";
 
 type Props = { value: string; categories: string[]; onChange: (name: string) => void; onAdded: (name: string) => void; onEditingChange: (editing: boolean) => void; onSavingChange: (saving: boolean) => void };

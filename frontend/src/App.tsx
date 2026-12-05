@@ -1,4 +1,4 @@
-import { LogOut } from "./components/SolidIcons";
+import { LogOut } from "lucide-react";
 import BrandMark from "./components/BrandMark";
 import { useEffect, useState } from "react";
 
@@ -397,7 +397,7 @@ function App() {
         onLogout={requestLogout}
         logoutBusy={busy}
         logoutError={error}
-      />{logoutDialog}<a className="mobile-icon-credit" href="https://www.flaticon.com/uicons">Uicons by Flaticon</a></div>
+      />{logoutDialog}</div>
     );
   }
 

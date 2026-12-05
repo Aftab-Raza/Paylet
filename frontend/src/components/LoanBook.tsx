@@ -1,6 +1,8 @@
+import SectionPicker from "./SectionPicker";
+import { useHistoryParam } from "../lib/navigation";
 import PageNavigation from "./PageNavigation";
 import BrandMark from "./BrandMark";
-import { RefreshCw } from "./SolidIcons";
+import { RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { currencyLabel } from "../lib/currencyLabel";
 import type { FormEvent } from "react";
@@ -350,7 +352,10 @@ export default function LoanBook({ contactId, onBack }: Props) {
     } catch (err) { setError(err instanceof Error ? err.message : "Unable to change sharing."); } finally { setBusy(false); }
   }
 
-  const entries = ledger?.entries.filter((entry) =>
+  const [requestedKind, setKind] = useHistoryParam("personSection");
+  const kinds = ["All entries","Loans","Repayments"];
+  const kind = kinds.includes(requestedKind ?? "") ? requestedKind! : "All entries";
+  const entries = ledger?.entries.filter(entry => kind === "All entries" || (kind === "Repayments") === (entry.kind === "REPAYMENT")).filter((entry) =>
     showDeleted ? Boolean(entry.deletedAt) : !entry.deletedAt
   ) ?? [];
 
@@ -620,12 +625,13 @@ export default function LoanBook({ contactId, onBack }: Props) {
               </label>
             </div>
 
+            <SectionPicker label="Money history filters" choices={kinds} current={kind} select={setKind} disabled={busy || !!draft}/>
             {entries.length === 0 && (
               <div className="profile-panel">
                 <p>
                   {showDeleted
                     ? "No deleted entries."
-                    : "No money entries yet."}
+                    : kind === "All entries" ? "No money entries yet." : "No matching entries."}
                 </p>
               </div>
             )}

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Check, Copy, Link, Share2, UserPlus } from "./SolidIcons";
+import { Check, Copy, Link, Share2, UserPlus } from "lucide-react";
 import Modal from "./Modal";
 
 export default function InvitePaylet({ onClose }: { onClose: () => void }) {
