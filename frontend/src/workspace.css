@@ -18,7 +18,7 @@
 }
 .paylet-workspace { min-height: 100dvh; background: var(--canvas); color: var(--ink); }
 .paylet-workspace, .paylet-workspace :is(button,input,textarea,select,h1,h2,h3), body:has(.paylet-workspace) .success-toast {
-  font-family: "Ledger Inter", "Be Vietnam Pro", sans-serif;
+  font-family: var(--type-family);
 }
 .paylet-icon { display:inline-flex; align-items:center; justify-content:center; flex:none; vertical-align:middle; line-height:1; font-style:normal; }
 .workspace-rail { display:none; }
@@ -235,7 +235,6 @@
  :root[data-theme] .paylet-workspace .person-card .person-card-open { inset:8px 0 auto; height:62px; width:100%; }
 }
 
-@font-face { font-family:"Ledger Inter"; font-style:normal; font-weight:100 900; font-display:swap; src:url("/fonts/inter/inter-latin.woff2") format("woff2"); }
 :root { --ledger-radius:24px; --field-radius:12px; }
 :root[data-theme] .paylet-workspace { --card-radius:var(--ledger-radius); }
 .section-picker { display:flex; gap:4px; flex-wrap:wrap; margin:12px 0 20px; border-bottom:1px solid var(--line); }
@@ -247,7 +246,7 @@
 :root[data-theme] .paylet-workspace :is(input:not([type=checkbox],[type=radio],[type=range]),textarea,select) { border-radius:var(--field-radius); }
 :root[data-theme] .paylet-workspace .button:not(.icon-button) { border-radius:999px; }
 :root[data-theme] .paylet-workspace .paylet-modal { padding:clamp(18px,3vw,32px); border-radius:var(--ledger-radius); }
-:root[data-theme] :is(.auth-layout,.recovery-page,.testimonials-page) { --surface:#fff; --surface-alt:#f2f3f5; --page-bg:#f2f3f5; --text:#101010; --muted:#595959; --border:#e5e7eb; --theme-action:#101010; --theme-action-text:#fff; --purple:#155ec2; background:var(--page-bg); color:var(--text); font-family:"Ledger Inter",sans-serif; }
+:root[data-theme] :is(.auth-layout,.recovery-page,.testimonials-page) { --surface:#fff; --surface-alt:#f2f3f5; --page-bg:#f2f3f5; --text:#101010; --muted:#595959; --border:#e5e7eb; --theme-action:#101010; --theme-action-text:#fff; --purple:#155ec2; background:var(--page-bg); color:var(--text); font-family:var(--type-family); }
 :root[data-theme=dark] :is(.auth-layout,.recovery-page,.testimonials-page) { --surface:#222; --surface-alt:#2c2c2c; --page-bg:#141414; --text:#fafafa; --muted:#bdbdbd; --border:#414141; --theme-action:white; --theme-action-text:#141414; --purple:#80b4ff; }
 :root[data-theme] :is(.auth-layout .auth-card,.recovery-page .recovery-panel) { padding:clamp(18px,4vw,40px); border-radius:var(--ledger-radius); background:var(--surface); }
 @media(max-width:560px) {

@@ -50,8 +50,14 @@ export async function publicLedger(tx: Prisma.TransactionClient, groupId: string
   const ledger = await groupLedger(tx, groupId);
   const members = await tx.splitMember.findMany({ where: { groupId }, include: { user: { select: { id: true, displayName: true, username: true } } } });
   const users = new Map(members.map((m) => [m.id, m.user ?? { id: "", username: "", displayName: m.offlineName ?? "Offline person" }]));
+  const totals = new Map<string, bigint>();
+  for (const balance of ledger.balances) {
+    const key = balance.currency + ":" + balance.minorUnit;
+    totals.set(key, (totals.get(key) ?? 0n) + balance.paid);
+  }
   return {
     balances: ledger.balances.map((b) => ({ memberId: b.memberId, user: users.get(b.memberId)!, currency: b.currency,
+      groupTotal: moneyString(totals.get(b.currency + ":" + b.minorUnit) ?? 0n, b.minorUnit),
       paid: moneyString(b.paid, b.minorUnit), share: moneyString(b.share, b.minorUnit),
       sent: moneyString(b.sent, b.minorUnit), received: moneyString(b.received, b.minorUnit), net: moneyString(b.net, b.minorUnit) })),
     debts: ledger.debts.map((d) => ({ fromMemberId: d.fromMemberId, toMemberId: d.toMemberId,

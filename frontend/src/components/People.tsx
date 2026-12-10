@@ -40,10 +40,11 @@ type Draft = {
 };
 
 type Props = {
+  startAdding?: boolean;
   onBack: () => void;
 };
 
-export default function People({ onBack }: Props) {
+export default function People({ onBack, startAdding }: Props) {
   const notifySuccess = useSuccessToast();
   const [detailsContact, setDetailsContact] = useState<Contact | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<Contact | null>(null);
@@ -62,7 +63,7 @@ export default function People({ onBack }: Props) {
   const [query, setQuery] = useState("");
   const [showArchived, setShowArchived] = useState(false);
 
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(() => startAdding ? { id: crypto.randomUUID(), name: "", nickname: "", notes: "", version: 1 } : null);
   const [editing, setEditing] = useState(false);
 
   const [busy, setBusy] = useState(false);
@@ -457,7 +458,7 @@ export default function People({ onBack }: Props) {
                   <div className="person-money" aria-label={`Money with ${contact.name}`}>
                     {moneyError ? <p className="profile-member">Amounts unavailable. <button type="button" className="person-money-retry" onClick={reload}>Retry</button></p> : !money ? <p className="profile-member">Loading amounts...</p> : !(money[contact.id]?.length) ? <p className="profile-member">No money records</p> : money[contact.id].map((total) => <div className="person-currency" key={`${total.currency}:${total.minorUnit}`}>
                       <span className="person-currency-label">{currencyLabel(total.currency)}</span>
-                      <dl className="person-recorded"><div><dt>They owe you</dt><dd>{total.owedToYou}</dd></div><div><dt>Taken</dt><dd>{total.totalBorrowed}</dd></div></dl>
+                      <dl className="person-recorded"><div><dt>They owe you</dt><dd>{total.owedToYou}</dd></div><div><dt>You owe</dt><dd>{total.youOwe}</dd></div></dl>
 
                     </div>)}
                   </div>

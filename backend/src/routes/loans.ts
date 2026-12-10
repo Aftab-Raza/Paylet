@@ -310,9 +310,14 @@ loansRouter.get("/summary", async (req, res) => {
         ...(contactId ? { id: contactId } : {}),
       },
     },
+    orderBy: [{ entryDate: "desc" }, { createdAt: "desc" }],
+    include: { contact: { select: { name: true } } },
   });
 
-  res.json({ totals: summarize(entries) });
+  const recent = entries.slice(0, 3).map(entry => ({
+    ...serialize(entry), name: entry.contact.name,
+  }));
+  res.json({ totals: summarize(entries), recent });
 });
 
 // Get one person's totals and timeline.

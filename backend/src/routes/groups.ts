@@ -7,6 +7,7 @@ import { prisma } from "../lib/prisma.js";
 import { Prisma } from "../generated/prisma/client.js";
 
 import { groupSettlementsRouter } from "./groupSettlements.js";
+import { computeLedger } from "../lib/groupLedger.js";
 import { moneyString } from "../lib/splitMoney.js";
 import { groupBillsRouter } from "./groupBills.js";
 
@@ -134,10 +135,27 @@ groupsRouter.get("/", async (req, res) => {
       deletedAt: null,
     },
     orderBy: { createdAt: "desc" },
-    select: groupFields,
+    select: {
+      ...groupFields,
+      bills: {
+        where: { deletedAt: null },
+        select: { payerId: true, currency: true, minorUnit: true, amountMinor: true,
+          shares: { select: { memberId: true, amountMinor: true } } },
+      },
+      settlements: {
+        where: { status: { in: ["CONFIRMED", "REVERSAL_PENDING"] } },
+        select: { fromMemberId: true, toMemberId: true, currency: true, minorUnit: true, status: true, amountMinor: true },
+      },
+    },
   });
 
-  res.json({ viewerId: userId, groups: groups.map((group) => serializeGroup(group, userId)) });
+  res.json({ viewerId: userId, groups: groups.map(({ bills, settlements, ...group }) => {
+    const viewer = group.members.find(member => member.userId === userId);
+    const balances = computeLedger(bills, settlements).balances
+      .filter(balance => balance.memberId === viewer?.id)
+      .map(balance => ({ currency: balance.currency, net: moneyString(balance.net, balance.minorUnit) }));
+    return { ...serializeGroup(group, userId), balances };
+  }) });
 });
 
 // Creating the group and joining its owner happen together.

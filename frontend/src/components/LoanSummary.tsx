@@ -1,3 +1,4 @@
+import { openScreen } from "../lib/navigation";
 import { createPortal } from "react-dom";
 import { zeroExpenseTotal } from "../lib/dailyExpenseTotals";
 import { useEffect, useState } from "react";
@@ -24,7 +25,13 @@ type Props = {
   onOpenPeople?: () => void;
 };
 
+type RecentEntry = {
+  id: string; name: string; contactId: string; amount: string;
+  currency: string; date: string; direction: string; kind: string;
+};
+
 type Result = {
+  recent?: RecentEntry[];
   key: string;
   totals: CurrencyTotal[];
   error: string;
@@ -47,7 +54,7 @@ export default function LoanSummary({
   useEffect(() => {
     const controller = new AbortController();
 
-    api<{ totals: CurrencyTotal[] }>(path, {
+    api<{ totals: CurrencyTotal[]; recent?: RecentEntry[] }>(path, {
       signal: controller.signal,
     })
       .then((data) => {
@@ -56,6 +63,7 @@ export default function LoanSummary({
         setResult({
           key: requestKey,
           totals: data.totals,
+          recent: data.recent,
           error: "",
         });
       })
@@ -111,6 +119,17 @@ export default function LoanSummary({
         </button>
       </div>
 
+      {metricsHost && current?.recent?.map(entry => {
+        const lent = entry.direction === "LENT";
+        const label = entry.kind === "ADVANCE"
+          ? (lent ? "You lent" : "You borrowed")
+          : (lent ? "Repayment received" : "You repaid");
+        return <button className="money-activity" key={entry.id}
+          onClick={() => openScreen("people", { person: entry.contactId })}>
+          <span>{entry.name}<small>{label} · {entry.date}</small></span>
+          <strong>{currencyLabel(entry.currency)} {entry.amount}</strong>
+        </button>;
+      })}
       {!current && (
         <p role="status">Loading loan totals…</p>
       )}
@@ -131,7 +150,9 @@ export default function LoanSummary({
         </div>
       )}
 
-      {current && !current.error && current.totals.map((total) => (
+      {current && current.totals.length > 0 && <details className="loan-breakdown" open={!metricsHost || !current.recent?.length}>
+        <summary>Balance breakdown</summary>
+        {current.totals.map((total) => (
         <article
           className="currency-loan-summary"
           key={`${total.currency}:${total.minorUnit}`}
@@ -188,7 +209,8 @@ export default function LoanSummary({
             </section>
           </div>
         </article>
-      ))}
+        ))}
+      </details>}
     </section>
   );
 }

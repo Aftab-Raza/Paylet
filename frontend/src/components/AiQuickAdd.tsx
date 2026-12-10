@@ -22,15 +22,15 @@ const labels: Record<Intent, string> = { EXPENSE: "Personal expense", LENT: "I l
 function message(error: unknown) { return error instanceof Error ? error.message : "Request failed. Please try again."; }
 function errorStatus(error: unknown) { return typeof error === "object" && error !== null && "status" in error && typeof error.status === "number" ? error.status : 0; }
 
-export default function AiQuickAdd({ onBack }: { onBack: () => void }) {
+export default function AiQuickAdd({ onBack, initialText = "", photoMode = false }: { onBack: () => void; initialText?: string; photoMode?: boolean }) {
   const [loaded, setLoaded] = useState<{ contacts: Contact[]; options: Options } | null>(null);
   const [loadKey, setLoadKey] = useState(0);
   const [loadError, setLoadError] = useState("");
-  const [inputMode, setInputMode] = useState<"text" | "photo">("text");
+  const [inputMode, setInputMode] = useState<"text" | "photo">(photoMode ? "photo" : "text");
   const [photo, setPhoto] = useState<{ file: File; url: string } | null>(null);
-  const [photoNotes, setPhotoNotes] = useState("");
+  const [photoNotes, setPhotoNotes] = useState(photoMode ? initialText : "");
   const [photoKey, setPhotoKey] = useState(0);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialText);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [reviewed, setReviewed] = useState(false);

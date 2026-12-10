@@ -1,3 +1,4 @@
+import OverviewTools from "./OverviewTools";
 import DailySpending from "./DailySpending";
 import WorkspaceRail from "./WorkspaceRail";
 import MobileActions from "./MobileActions";
@@ -22,7 +23,7 @@ import SpendingChart from "./SpendingChart";
 import ExpenseCategorySelect from "./ExpenseCategorySelect";
 import { WorkspaceInvitations, useGroupInvitations } from "../hooks/useGroupInvitations";
 import "./groups.css";
-import { MoreHorizontal, CopyPlus, ArrowDownLeft, ArrowUpLeft, BarChart3, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, CircleSlash, History, Pencil, Plus, ReceiptText, RefreshCw, Search, Sparkles, UserRound, UserPlus, Users, Wallet, Utensils, ShoppingBasket, Bus, ShoppingBag, House, HeartPulse, GraduationCap, Film, Zap } from "lucide-react";
+import { MoreHorizontal, CopyPlus, ArrowUpLeft, BarChart3, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, CircleSlash, History, Pencil, Plus, ReceiptText, RefreshCw, Search, Sparkles, UserRound, Users, Wallet, Utensils, ShoppingBasket, Bus, ShoppingBag, House, HeartPulse, GraduationCap, Film, Zap } from "lucide-react";
 import Modal from "./Modal";
 import InvitePaylet from "./InvitePaylet";
 import { openScreen, useScreen } from "../lib/navigation";
@@ -123,6 +124,14 @@ function DashboardContent({ groupInvites,
     const [showPeople, setShowPeople] = useScreen("people");
     const [showReports, setShowReports] = useScreen("reports");
     const [showGroups, setShowGroups] = useScreen("groups");
+    const [quickText, setQuickText] = useState("");
+    const [action, setAction] = useState("");
+    // Consume the shortcut only on its destination's first render.
+    if (action && !((showAi && (action === "text" || action === "photo")) ||
+        (showGroups && action === "group") || (showPeople && action === "person"))) {
+        setAction("");
+        setQuickText("");
+    }
     const [showInvite, setShowInvite] = useState(false);
     const [query, setQuery] = useState("");
     const [category, setCategory] = useState("");
@@ -373,11 +382,11 @@ function DashboardContent({ groupInvites,
             setBusy(false);
         }
     }
-    if (showAi) return <AiQuickAdd onBack={() => { setShowAi(false); setRefresh((value) => value + 1); }} />;
+    if (showAi) return <AiQuickAdd initialText={quickText} photoMode={action === "photo"} onBack={() => { setShowAi(false); setRefresh((value) => value + 1); }} />;
 
     if (showGroups) {
         return (
-            <Groups invites={groupInvites}
+            <Groups timezone={user.timezone} startAdding={action === "group"} invites={groupInvites}
                 onBack={() => {
                     setShowGroups(false);
                     setRefresh((value) => value + 1);
@@ -395,7 +404,7 @@ function DashboardContent({ groupInvites,
     }
     if (showPeople) {
         return (
-            <People
+            <People startAdding={action === "person"}
                 onBack={() => {
                     setShowPeople(false);
                     setRefresh((value) => value + 1);
@@ -471,16 +480,16 @@ function DashboardContent({ groupInvites,
                 {showLogs ? <PageNavigation onBack={() => setShowLogs(false)} disabled={disabled || Boolean(draft)}/> : <div className="dashboard-navigation"><NotificationCenter invites={groupInvites} disabled={disabled || Boolean(draft)} onOpen={(screen, groupId) => openScreen(screen, groupId ? { group: groupId } : {})}/>
                 <MobileActions menu={<div className="header-actions">{dashboardLinks}</div>}><div className="header-actions">
                     <ThemeToggle />
-                    <button type="button" className="workspace-account" aria-label="Open account profile" onClick={() => setShowProfile(true)} disabled={disabled || Boolean(draft)}><UserRound size={16}/>{user.displayName}</button>
+                    <button type="button" className="workspace-account" aria-label="My profile" onClick={() => setShowProfile(true)} disabled={disabled || Boolean(draft)}><UserRound size={16}/>{user.displayName}</button>
                     {dashboardLinks}
                 </div></MobileActions></div>}
             </header>
 
-            <section className="dashboard-page">
+            <section className={showLogs ? "dashboard-page" : "dashboard-page overview-layout"}>
                 <section className="workspace-overview">
                 <div className="dashboard-heading">
                     <div>
-                        {showLogs ? <h1>Monthly expense logs</h1> : <><p className="dashboard-greeting">Hello, {user.displayName}</p><h1>Your expenses</h1></>}
+                        {showLogs ? <h1>Transactions</h1> : <><h1>Overview</h1></>}
 
                         {showLogs && <p className="form-description">{monthLabel} · All your expenses, organized by date.</p>}
                     </div>
@@ -567,15 +576,12 @@ function DashboardContent({ groupInvites,
 
                 </section>
                 {!showLogs && <div className="overview-panels">
+                    <OverviewTools onAdd={beginAdd} ready={ready} onInvite={() => setShowInvite(true)} disabled={disabled} onStart={(task, text) => {
+                        setAction(task);
+                        setQuickText(text);
+                        openScreen(task === "person" ? "people" : task === "group" ? "groups" : "ai");
+                    }}/>
                     {ready && loaded && <DailySpending key={month} expenses={loaded.summary.expenses} month={month} day={expenseDate} currency={user.defaultCurrency}/>}
-                    <section className="workspace-shortcuts"><h2>Quick actions</h2><nav className="quick-actions" aria-label="Quick actions">
-                    <button onClick={beginAdd} disabled={disabled || !ready}><span className="action-symbol orange"><Plus /></span><span>Add expense</span></button>
-                    <button className="dashboard-ai-shortcut" onClick={() => setShowAi(true)} disabled={disabled}><span className="action-symbol purple"><Sparkles /></span><span>AI Quick Add</span></button>
-                    <button onClick={() => setShowGroups(true)} disabled={disabled}><span className="action-symbol blue"><Users /></span><span>Split a bill</span></button>
-                    <button onClick={() => setShowPeople(true)} disabled={disabled}><span className="action-symbol green"><ArrowDownLeft /></span><span>Lend & borrow</span></button>
-                    <button onClick={() => setShowReports(true)} disabled={disabled}><span className="action-symbol blue"><BarChart3 /></span><span>Reports</span></button>
-                    <button onClick={() => setShowInvite(true)} disabled={disabled}><span className="action-symbol purple"><UserPlus /></span><span>Invite a friend</span></button>
-                </nav></section>
                 </div>}
 
                 {draft && (
@@ -747,7 +753,7 @@ function DashboardContent({ groupInvites,
 
                 {ready && loaded && (
                     <section className="expense-list">
-                        <div className="activity-heading"><h2><ReceiptText size={20} /> {showLogs ? "All expenses" : "Recent expenses"}</h2><span className="activity-count">{!showLogs && visibleExpenses.length > 6 ? `6 of ${visibleExpenses.length}` : visibleExpenses.length} {visibleExpenses.length === 1 ? "transaction" : "transactions"}</span></div>
+                        <div className="activity-heading"><h2><ReceiptText size={20} /> {showLogs ? "All expenses" : "Recent transactions"}</h2><span className="activity-count">{!showLogs && visibleExpenses.length > 6 ? `6 of ${visibleExpenses.length}` : visibleExpenses.length} {visibleExpenses.length === 1 ? "transaction" : "transactions"}</span></div>
                         <div className="activity-filters">
                             <div className="search-field"><Search size={18} /><input aria-label="Search expenses" placeholder="Search expenses..." value={query} onChange={(event) => setQuery(event.target.value)} /></div>
                             <select aria-label="Filter by category" value={category} onChange={(event) => setCategory(event.target.value)}><option value="">All categories</option>{Array.from(new Set(loaded.summary.expenses.map((expense) => expense.category))).sort().map((item) => <option key={item}>{item}</option>)}</select>
@@ -769,7 +775,7 @@ function DashboardContent({ groupInvites,
 
                         {displayedExpenses.map((expense, index) => (
                             <Fragment key={expense.id}>
-                            {showLogs && (index === 0 || displayedExpenses[index - 1].date !== expense.date) && <h3 className="expense-date-heading"><CalendarDays size={17} aria-hidden="true" /><time dateTime={expense.date}>{new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${expense.date}T00:00:00Z`))}</time></h3>}
+                            {(index === 0 || displayedExpenses[index - 1].date !== expense.date) && <h3 className={showLogs ? "expense-date-heading" : "expense-date-heading overview-date"}><CalendarDays size={17} aria-hidden="true" /><time dateTime={expense.date}>{new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${expense.date}T00:00:00Z`))}</time></h3>}
                             <article
                                 className={`expense-row expense-tone-${expense.category === "Food" || expense.category === "Groceries" ? "food" : expense.category === "Travel" ? "travel" : "other"} ${expense.voidedAt ? "is-void" : ""
                                     }`}
@@ -782,7 +788,7 @@ function DashboardContent({ groupInvites,
                                     {expense.source === "SHARED" && <span className="pg-tag">Shared · your portion</span>}
 
                                     <p>
-                                        {expense.category} · {expense.date}
+                                        {expense.category}
                                     </p>
 
                                     {expense.voidedAt && (

@@ -7,6 +7,7 @@ import { api } from "../lib/api";
 import type { useGroupInvitations } from "../hooks/useGroupInvitations";
 import "./groups.css";
 import "./groups-refresh.css";
+import GroupSettlements from "./GroupSettlements";
 import GroupBills from "./GroupBills";
 import type { GroupBalance } from "./GroupBills";
 import { currencyLabel } from "../lib/currencyLabel";
@@ -17,7 +18,7 @@ import SectionPicker from "./SectionPicker";
 import { useHistoryParam } from "../lib/navigation";
 
 type Person = { id: string; username: string; displayName: string; avatarUrl?: string | null };
-type Group = { id: string; name: string; ownerId: string; members: { id: string; userId: string | null; contactId: string | null; offline: boolean; user: Person }[] };
+type Group = { balances?: { currency: string; net: string }[]; id: string; name: string; ownerId: string; members: { id: string; userId: string | null; contactId: string | null; offline: boolean; user: Person }[] };
 type Listing = { viewerId: string; groups: Group[] };
 type Sent = { id: string; status: string; recipient: Person };
 const message = (error: unknown) => error instanceof Error ? error.message : "Request failed. Please try again.";
@@ -28,12 +29,13 @@ function MemberAvatar({ person }: { person: Person }) {
   return <span className="pg-avatar" aria-hidden="true">{person.avatarUrl && person.avatarUrl !== failedUrl ? <img src={person.avatarUrl} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailedUrl(person.avatarUrl ?? null)}/> : initials(person.displayName)}</span>;
 }
 
-function GroupDetails({ group, owner, viewerId, onChange, onBack }: {
-  group: Group; owner: boolean; viewerId: string; onChange: () => void; onBack: () => void;
+function GroupDetails({ timezone, group, owner, viewerId, onChange, onBack }: {
+  timezone: string; group: Group; owner: boolean; viewerId: string; onChange: () => void; onBack: () => void;
 }) {
   const notify = useSuccessToast();
   const [requestedSection, setSection] = useHistoryParam("groupSection");
-  const sections = owner ? ["Overview","Expenses","Members","Settings"] : ["Overview","Expenses","Members"];
+  const sections = ["Overview", "Expenses", "Repayments", "Members", ...(owner ? ["Settings"] : [])];
+  const [ledgerVersion, refreshLedger] = useState(0);
   const section = sections.includes(requestedSection ?? "") ? requestedSection! : "Overview";
   const visible = (name: string) => section === "Overview" || section === name;
   const [memberMode, setMemberMode] = useState<"username" | "people">("username");
@@ -119,6 +121,10 @@ function GroupDetails({ group, owner, viewerId, onChange, onBack }: {
       <div><h1>{group.name}</h1><p>{group.members.length} members · {owner ? "Created by you" : "You are a member"}</p></div>
     </section>
     {error && <p className="pg-error" role="alert">{error}</p>}
+    {viewerBalances?.map(balance => balance.groupTotal && <div className="group-summary" key={balance.currency}>
+      <div>Group expenses<strong>{currencyLabel(balance.currency)} {balance.groupTotal}</strong></div>
+      <div>Your share<strong>{currencyLabel(balance.currency)} {balance.share}</strong></div>
+    </div>)}
     <section className="pg-your-balance" aria-label="Your group balance"><div><h2>Your balance</h2><p className="pg-muted">After confirmed repayments</p></div><div className="pg-your-balance-values">
       {balances === null ? <p className="pg-muted">Your balance appears when group bills load.</p> : viewerBalances?.length === 0 ? <p className="pg-muted">No recorded balance for you in this group.</p> : viewerBalances?.map(balance => <div className={`pg-your-balance-value ${balance.net.startsWith("-") ? "pg-balance-owe" : "pg-balance-receive"}`} key={balance.currency}><span>{/^0(?:\.0+)?$/.test(balance.net) ? "Settled" : balance.net.startsWith("-") ? "You owe" : "To receive"}</span><strong>{currencyLabel(balance.currency)} {balance.net.replace(/^-/, "")}</strong></div>)}
     </div></section>
@@ -135,7 +141,8 @@ function GroupDetails({ group, owner, viewerId, onChange, onBack }: {
         <p className="pg-muted">Your personal expenses and private lending records stay private.</p>
       </div>
     </section>
-    </div><div hidden={!visible("Expenses")}><GroupBills key={group.id} groupId={group.id} members={group.members} viewerId={viewerId} ownerId={group.ownerId} onBalances={setBalances}/></div>
+    </div><div hidden={!visible("Expenses")}><GroupBills key={group.id} refreshKey={ledgerVersion} groupId={group.id} members={group.members} viewerId={viewerId} ownerId={group.ownerId} onBalances={setBalances}/></div>
+    {section === "Repayments" && <GroupSettlements groupId={group.id} viewerId={viewerId} timezone={timezone} refreshKey={ledgerVersion} onChanged={() => refreshLedger(version => version + 1)} />}
     {owner && visible("Members") && <details className="pg-panel pg-stack pg-add-member"><summary><h2><UserPlus size={18} aria-hidden="true"/>Add member</h2><span>{sent.filter(item => item.status === "PENDING").length > 0 ? `${sent.filter(item => item.status === "PENDING").length} pending` : "Invite or add someone"}</span><ChevronDown size={18} aria-hidden="true"/></summary><div className="pg-management-body">
       <div className="pg-between"><div className="pg-member-tabs" role="group" aria-label="Add member method"><button className="button button-outline" aria-pressed={memberMode === "username"} onClick={() => setMemberMode("username")}>Via username</button><button className="button button-outline" aria-pressed={memberMode === "people"} onClick={() => setMemberMode("people")}>From private People</button></div></div>
       {memberMode === "people" && <>
@@ -174,16 +181,16 @@ function GroupDetails({ group, owner, viewerId, onChange, onBack }: {
   </>;
 }
 
-export default function Groups({ onBack, invites }: { invites: ReturnType<typeof useGroupInvitations>; onBack: () => void; initialGroupId?: string | null }) {
+export default function Groups({ onBack, invites, startAdding, timezone }: { startAdding?: boolean; timezone: string; invites: ReturnType<typeof useGroupInvitations>; onBack: () => void; initialGroupId?: string | null }) {
   const notify = useSuccessToast();
   const manualRefresh = useRef(false);
   const [refreshing, setRefreshing] = useState(true);
   const [data, setData] = useState<Listing | null>(null);
   const [revision, setRevision] = useState(0);
   const [selectedId, setSelectedId] = useHistoryParam("group");
-  const [draft, setDraft] = useState<{ id: string; name: string } | null>(null);
+  const [draft, setDraft] = useState<{ id: string; name: string } | null>(() => startAdding ? { id: crypto.randomUUID(), name: "" } : null);
   const [search, setSearch] = useState("");
-  const [layout, setLayout] = useState<"grid" | "list">("list");
+  const [layout, setLayout] = useState<"grid" | "list">("grid");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
@@ -226,7 +233,7 @@ export default function Groups({ onBack, invites }: { invites: ReturnType<typeof
     <SettlementNotifications disabled={busy || !!draft} onOpen={(groupId) => { setSelectedId(groupId); reload(); }}/>
     {error && !draft && <p className="pg-error" role="alert">{error}</p>}{notice && <p className="pg-success" role="status">{notice}</p>}
     {loadError && <div className="pg-error" role="alert">{loadError} <button className="button button-outline" onClick={reload}>Retry</button></div>}
-    {loading ? <p role="status">Loading groups…</p> : selected && data ? <GroupDetails key={selected.id} group={selected} viewerId={data.viewerId} owner={selected.ownerId === data.viewerId} onChange={reload} onBack={() => setSelectedId(null)}/> : <>
+    {loading ? <p role="status">Loading groups…</p> : selected && data ? <GroupDetails timezone={timezone} key={selected.id} group={selected} viewerId={data.viewerId} owner={selected.ownerId === data.viewerId} onChange={reload} onBack={() => setSelectedId(null)}/> : <>
       <section className="pg-hero"><div><h1>Your groups</h1><p className="pg-muted">Split expenses and track what everyone owes.</p></div></section>
       <div className="pg-stats"><div><strong>{data?.groups.length ?? "—"}</strong><span>Your groups</span></div><div><strong>{invites.loading ? "—" : invites.invitations.length}</strong><span>Pending invitations</span></div><div><strong>{data?.groups.filter((group) => group.ownerId === data.viewerId).length ?? "—"}</strong><span>Created by you</span></div></div>
       <div className="pg-workspace pg-gallery-workspace">
@@ -237,7 +244,11 @@ export default function Groups({ onBack, invites }: { invites: ReturnType<typeof
             {visible.map((group) => <article className="pg-gallery-item" key={group.id}>
               <button className="pg-group-tile" aria-label={`Open group ${group.name}`} disabled={busy || !!draft} onClick={() => { setSelectedId(group.id); setNotice(""); setError(""); }}>
                 <span className="pg-avatar pg-avatar-large" aria-hidden="true">{initials(group.name)}</span>
-                <span className="pg-tile-copy"><strong>{group.name}</strong><small className="group-member-count"><span className="group-face-stack" aria-hidden="true">{group.members.slice(0, 3).map(member => member.user && <MemberAvatar key={member.id} person={member.user}/>)}</span>{group.members.length} {group.members.length === 1 ? "member" : "members"}</small></span>
+                <span className="pg-tile-copy"><strong>{group.name}</strong><small className="group-member-count"><span className="group-face-stack" aria-hidden="true">{group.members.slice(0, 3).map(member => member.user && <MemberAvatar key={member.id} person={member.user}/>)}</span>{group.members.length} {group.members.length === 1 ? "member" : "members"}</small>
+                  {group.balances?.map(({currency, net}) => <span className="group-net" key={currency}>
+                    {Number(net) === 0 ? "Settled" : net.startsWith("-") ? "You owe" : "To receive"} · {currencyLabel(currency)} {net.replace(/^-/, "")}
+                  </span>)}
+                </span>
                 <span className={`pg-tag pg-gallery-role ${group.ownerId === data?.viewerId ? "pg-owner" : ""}`}>{group.ownerId === data?.viewerId ? "Owner" : "Member"}</span><span className="pg-tile-open" aria-hidden="true"><ChevronRight size={18}/></span>
               </button>
             </article>)}
