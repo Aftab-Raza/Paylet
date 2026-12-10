@@ -9,7 +9,7 @@ type Update = { id: string; title: string; detail: string; screen: "groups" | "p
 type Settlement = { id: string; groupId: string; groupName: string; status: string; currency: string; amount: string };
 type Payment = { id: string; name: string; purpose: string; currency: string; amount: string };
 type Connection = { id: string; owner: { displayName: string; username: string } };
-export default function NotificationCenter({ invites, disabled, onOpen }: { invites: ReturnType<typeof useGroupInvitations>; disabled: boolean; onOpen: (screen: "groups" | "people", groupId?: string) => void }) {
+export default function NotificationCenter({ invites, disabled, onOpen, onPendingPayments }: { onPendingPayments?: (count: number) => void; invites: ReturnType<typeof useGroupInvitations>; disabled: boolean; onOpen: (screen: "groups" | "people", groupId?: string) => void }) {
   const root = useRef<HTMLDetailsElement>(null);
   const [updates, setUpdates] = useState<Update[]>([]);
   const [loading, setLoading] = useState(true);
@@ -32,6 +32,7 @@ export default function NotificationCenter({ invites, disabled, onOpen }: { invi
       if (results[0].status === "fulfilled") next.push(...results[0].value.requests.map(r => ({ id: `settlement-${r.id}`, title: r.status === "PENDING" ? "Review group payment" : "Review payment reversal", detail: `${r.groupName} · ${currencyLabel(r.currency)} ${r.amount}`, screen: "groups" as const, groupId: r.groupId })));
       if (results[1].status === "fulfilled") next.push(...results[1].value.requests.map(r => ({ id: `payment-${r.id}`, title: `${r.name} says they’ve paid`, detail: `${currencyLabel(r.currency)} ${r.amount} · ${r.purpose}`, screen: "people" as const })));
       if (results[2].status === "fulfilled") next.push(...results[2].value.requests.map(r => ({ id: `connection-${r.id}`, title: "Connection request", detail: `${r.owner.displayName} · @${r.owner.username}`, screen: "people" as const })));
+      onPendingPayments?.(results[1].status === "fulfilled" ? results[1].value.requests.length : 0);
       setUpdates(next); setLoading(false);
       setError(results.some(r => r.status === "rejected") ? "Some updates could not load. Retry, or check People and Groups." : "");
     }
@@ -39,7 +40,7 @@ export default function NotificationCenter({ invites, disabled, onOpen }: { invi
     void load(); const timer = window.setInterval(visible, 30000);
     window.addEventListener("focus", visible); document.addEventListener("visibilitychange", visible);
     return () => { current?.abort(); clearInterval(timer); window.removeEventListener("focus", visible); document.removeEventListener("visibilitychange", visible); };
-  }, [revision]);
+  }, [revision, onPendingPayments]);
   useEffect(() => {
     function outside(event: PointerEvent) { if (!root.current?.contains(event.target as Node)) root.current?.removeAttribute("open"); }
     function escape(event: KeyboardEvent) { if (event.key === "Escape" && root.current?.open) { root.current.removeAttribute("open"); root.current.querySelector("summary")?.focus(); } }

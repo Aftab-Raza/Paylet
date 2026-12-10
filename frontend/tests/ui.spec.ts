@@ -65,7 +65,7 @@ async function mockApi(page: Page, signedIn = true) {
   return writes;
 }
 
-test("dashboard shows six recent expenses and monthly logs group all records with existing actions", async ({ page }) => {
+test("dashboard shows four recent expenses and monthly logs group all records with existing actions", async ({ page }) => {
   await mockApi(page);
   await page.clock.install({time:new Date('2026-10-28T06:00:00Z')});
   const expenses=Array.from({length:12},(_,index)=>({...initialExpense,id:`log-${index}`,purpose:`Expense ${index+1}`,date:`2026-09-${String(1+Math.floor(index/2)).padStart(2,'0')}`,category:index%2?'Travel':'Food',voidedAt:index===0?'2026-09-10T00:00:00Z':null,...(index===11?{source:'SHARED',groupId:'group-1'}:{})}));
@@ -74,10 +74,10 @@ test("dashboard shows six recent expenses and monthly logs group all records wit
   await page.route('**/api/expenses/log-2',async route=>{edited=route.request().postDataJSON(); await route.fulfill({json:{}});});
   await page.goto('/?view=dashboard');
   await page.getByLabel('Month',{exact:true}).fill('2026-09');
-  await expect(page.locator('.expense-list .expense-row')).toHaveCount(6);
-  await expect(page.locator('.activity-count')).toHaveText('6 of 11 transactions');
+  await expect(page.locator('.expense-list .expense-row')).toHaveCount(4);
+  await expect(page.getByText('Showing 4 recent entries')).toBeVisible();
   await expect(page.getByRole('heading',{name:'Expense 3',exact:true})).toHaveCount(0);
-  await page.getByRole('button',{name:'View all expenses',exact:true}).click();
+  await page.getByRole('button',{name:'View all transactions',exact:true}).click();
   await expect(page).toHaveURL(/screen=logs.*logMonth=2026-09/);
   await expect(page.getByRole('heading',{name:'Transactions',exact:true})).toBeVisible();
   await expect(page.locator('.expense-row')).toHaveCount(11);
@@ -123,14 +123,14 @@ test("dashboard shows six recent expenses and monthly logs group all records wit
   }
   await openPageAction(page, "Back to dashboard");
   await expect(page.getByRole('heading',{name:/Overview/})).toBeVisible();
-  await expect(page.locator('.expense-row')).toHaveCount(6);
+  await expect(page.locator('.expense-row')).toHaveCount(4);
 });
 
 test("monthly logs retain the selected month on reload and support phone Back", async ({ page }) => {
   await mockApi(page);
   await page.goto('/?view=dashboard');
   await page.getByLabel('Month',{exact:true}).fill('2026-09');
-  await page.getByRole('button',{name:'View all expenses',exact:true}).click();
+  await page.getByRole('button',{name:'View all transactions',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Transactions',exact:true})).toBeVisible();
   await page.reload();
   await expect(page.getByLabel('Month',{exact:true})).toHaveValue('2026-09');
@@ -321,6 +321,7 @@ test("dialog traps focus, Escape closes, filters and history work", async ({ pag
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(add).toBeFocused();
+  await page.getByRole("button", { name: "Filters" }).click();
   await page.getByLabel("Search expenses").fill("unmatched");
   await expect(page.getByText("No matching expenses")).toBeVisible();
   await page.getByRole("button", { name: "Clear filters" }).click();
@@ -1472,37 +1473,24 @@ test("midnight landing alternates sections, animates real app concepts and prese
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
 });
 
-test("spending chart keeps exact currency totals, filters categories and switches period", async ({ page }) => {
+test("overview filters and personal repayments use live activity", async ({ page }) => {
   await mockApi(page);
-  await page.clock.install({ time: new Date("2026-11-12T08:00:00Z") });
-  const expenses = [
-    { ...initialExpense, id: "one", date: "2026-11-12", amount: "0.10" },
-    { ...initialExpense, id: "two", date: "2026-11-10", amount: "0.20" },
-    { ...initialExpense, id: "older", date: "2026-11-01", amount: "3.00" },
-    { ...initialExpense, id: "other", date: "2026-11-10", amount: "0.30", category: "Other" },
-    { ...initialExpense, id: "usd", date: "2026-11-12", amount: "9.00", currency: "USD" },
-    { ...initialExpense, id: "jpy", date: "2026-11-12", amount: "150", currency: "JPY", category: "Travel" },
-    { ...initialExpense, id: "voided", date: "2026-11-12", amount: "999.00", voidedAt: "2026-11-12T08:00:00Z" },
-  ];
-  await page.route("**/api/expenses?**", route => route.fulfill({ json: { expenses, count: 6, totals: [] } }));
+  await page.route("**/api/contacts/payment-requests", route => route.fulfill({json:{requests:[{id:"p", name:"Meera Shah", amount:"800", currency:"INR", purpose:"Lunch"}]}}));
+  await page.route("**/api/loans/summary", route => route.fulfill({json:{totals:[], recent:[{id:"loan",contactId:"ms",name:"Meera Shah",kind:"ADVANCE",direction:"LENT",amount:"800",currency:"INR",date:"2026-12-09"}]}}));
   await page.goto("/?view=dashboard");
-  const chart = page.getByRole("region", { name: "Spending by category" });
-  await expect(chart.getByLabel("Chart total")).toHaveText("₹ 3.60");
-  await expect(chart.getByRole("button", { name: "Other ₹ 0.30 8.3%", exact: true })).toBeVisible();
-  await chart.getByRole("button", { name: "Food ₹ 3.30 91.7%", exact: true }).click();
-  await expect(page.getByLabel("Filter by category")).toHaveValue("Food");
-  await expect(page.locator(".expense-row")).toHaveCount(4);
-  await chart.getByRole("button", { name: "Last 7 days", exact: true }).click();
-  await expect(chart.getByLabel("Chart total")).toHaveText("₹ 0.60");
-  await chart.getByLabel("Chart currency", { exact: true }).selectOption("USD");
-  await expect(chart.getByLabel("Chart total")).toHaveText("USD 9.00");
-  await chart.getByLabel("Chart currency", { exact: true }).selectOption("JPY");
-  await expect(chart.getByLabel("Chart total")).toHaveText("JPY 150");
-  await chart.getByRole("button", { name: "Clear category filter", exact: true }).click();
-  await expect(page.getByLabel("Filter by category")).toHaveValue("");
-  await page.setViewportSize({ width: 320, height: 800 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await chart.screenshot({ path: "test-results/spending-chart-light.png" });
+  await expect(page.getByRole("heading",{name:"Recent transactions"})).toBeVisible();
+  await expect(page.getByText("Spending by category")).toHaveCount(0);
+  await expect(page.getByLabel("Search expenses")).toBeHidden();
+  await page.getByRole("button",{name:"Filters"}).click();
+  await expect(page.getByLabel("Filter by category")).toBeVisible();
+  await page.getByLabel("Show voided").check();
+  await page.getByRole("button",{name:"Reset",exact:true}).click();
+  await expect(page.getByLabel("Show voided")).not.toBeChecked();
+  await expect(page.locator(".money-activity")).toContainText("You lent · 9 Dec");
+  await expect(page.locator(".money-activity strong")).toContainText("800");
+  await expect(page.getByText("Refresh totals")).toHaveCount(0);
+  await page.getByRole("button",{name:"1 repayment to review"}).click();
+  await expect(page).toHaveURL(/screen=people/);
 });
 
 test("Add again opens an unsaved personal draft with fresh identity and today's date", async ({ page }) => {
@@ -1655,16 +1643,14 @@ test("custom category creation retries safely, reuses duplicates and persists in
 
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
   await page.reload();
-  const list = await page.locator(".expense-list").boundingBox();
-  const chart = await page.getByRole("region", { name: "Spending by category" }).boundingBox();
-  expect(chart!.y).toBeGreaterThanOrEqual(list!.y + list!.height);
+  await expect(page.locator(".expense-list")).toBeVisible();
   await page.getByRole("button", { name: "Add expense", exact: true }).first().click();
   await expect(dialog.getByLabel("Category", { exact: true }).locator('option[value="Hostel fees"]')).toHaveCount(1);
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
   for (const theme of ["light", "dark"]) {
     if (await page.locator("html").getAttribute("data-theme") !== theme) await page.getByRole("button", { name: `Switch to ${theme} mode` }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.getByRole("region", { name: "Spending by category" }).screenshot({ path: `test-results/spending-percent-${theme}.png` });
+
   }
 });
 

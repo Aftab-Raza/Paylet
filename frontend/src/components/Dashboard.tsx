@@ -19,7 +19,7 @@ import LoanSummary from "./LoanSummary";
 import Reports from "./Reports";
 import Groups from "./Groups";
 import NotificationCenter from "./NotificationCenter";
-import SpendingChart from "./SpendingChart";
+
 import ExpenseCategorySelect from "./ExpenseCategorySelect";
 import { WorkspaceInvitations, useGroupInvitations } from "../hooks/useGroupInvitations";
 import "./groups.css";
@@ -135,6 +135,8 @@ function DashboardContent({ groupInvites,
     const [showInvite, setShowInvite] = useState(false);
     const [query, setQuery] = useState("");
     const [category, setCategory] = useState("");
+    const [filtersOpen, setFiltersOpen] = useState(false);
+    const [pendingPayments, setPendingPayments] = useState(0);
     const [showVoided, setShowVoided] = useState(false);
     const [voidTarget, setVoidTarget] = useState<Expense | null>(null);
     const [metricsHost, setMetricsHost] = useState<HTMLDivElement | null>(null);
@@ -246,7 +248,7 @@ function DashboardContent({ groupInvites,
         (showVoided || !expense.voidedAt) && (!category || expense.category === category) &&
         `${expense.purpose} ${expense.category} ${expense.amount} ${expense.currency} ${currencyLabel(expense.currency)}`.toLowerCase().includes(query.trim().toLowerCase())
     ).sort((a, b) => b.date.localeCompare(a.date));
-    const displayedExpenses = showLogs ? visibleExpenses : visibleExpenses.slice(0, 6);
+    const displayedExpenses = showLogs ? visibleExpenses : visibleExpenses.slice(0, 4);
     const monthLabel = new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`));
 
     function changeMonth(value: string) {
@@ -477,7 +479,7 @@ function DashboardContent({ groupInvites,
                 </a>
 
                 <span className="workspace-top-title">{showLogs ? "Monthly logs" : "Overview"}</span>
-                {showLogs ? <PageNavigation onBack={() => setShowLogs(false)} disabled={disabled || Boolean(draft)}/> : <div className="dashboard-navigation"><NotificationCenter invites={groupInvites} disabled={disabled || Boolean(draft)} onOpen={(screen, groupId) => openScreen(screen, groupId ? { group: groupId } : {})}/>
+                {showLogs ? <PageNavigation onBack={() => setShowLogs(false)} disabled={disabled || Boolean(draft)}/> : <div className="dashboard-navigation"><NotificationCenter onPendingPayments={setPendingPayments} invites={groupInvites} disabled={disabled || Boolean(draft)} onOpen={(screen, groupId) => openScreen(screen, groupId ? { group: groupId } : {})}/>
                 <MobileActions menu={<div className="header-actions">{dashboardLinks}</div>}><div className="header-actions">
                     <ThemeToggle />
                     <button type="button" className="workspace-account" aria-label="My profile" onClick={() => setShowProfile(true)} disabled={disabled || Boolean(draft)}><UserRound size={16}/>{user.displayName}</button>
@@ -753,11 +755,18 @@ function DashboardContent({ groupInvites,
 
                 {ready && loaded && (
                     <section className="expense-list">
-                        <div className="activity-heading"><h2><ReceiptText size={20} /> {showLogs ? "All expenses" : "Recent transactions"}</h2><span className="activity-count">{!showLogs && visibleExpenses.length > 6 ? `6 of ${visibleExpenses.length}` : visibleExpenses.length} {visibleExpenses.length === 1 ? "transaction" : "transactions"}</span></div>
-                        <div className="activity-filters">
+                        <div className="activity-heading">
+                            <h2>{showLogs ? "All expenses" : "Recent transactions"}</h2>
+                            {showLogs ? <span className="activity-count">{visibleExpenses.length} {visibleExpenses.length === 1 ? "transaction" : "transactions"}</span> :
+                                <button className="filter-toggle" type="button" aria-expanded={filtersOpen} aria-controls="transaction-filters" onClick={() => setFiltersOpen(!filtersOpen)}>
+                                    <Search size={16} /> Filters{(query.trim() || category || showVoided) && <span aria-label="active"> •</span>}
+                                </button>}
+                        </div>
+                        <div id="transaction-filters" hidden={!showLogs && !filtersOpen} className="activity-filters">
                             <div className="search-field"><Search size={18} /><input aria-label="Search expenses" placeholder="Search expenses..." value={query} onChange={(event) => setQuery(event.target.value)} /></div>
                             <select aria-label="Filter by category" value={category} onChange={(event) => setCategory(event.target.value)}><option value="">All categories</option>{Array.from(new Set(loaded.summary.expenses.map((expense) => expense.category))).sort().map((item) => <option key={item}>{item}</option>)}</select>
                             <label className="people-checkbox"><input type="checkbox" checked={showVoided} onChange={(event) => setShowVoided(event.target.checked)} /> Show voided</label>
+                            {!showLogs && <button className="filter-toggle" type="button" onClick={() => { setQuery(""); setCategory(""); setShowVoided(false); }}>Reset</button>}
                         </div>
 
                         {loaded.summary.expenses.length === 0 && (
@@ -771,7 +780,7 @@ function DashboardContent({ groupInvites,
                             </div>
                         )}
 
-                        {loaded.summary.expenses.length > 0 && visibleExpenses.length === 0 && <div className="empty-activity"><Search size={28} /><h3>No matching expenses</h3><button className="button button-outline" onClick={() => { setQuery(""); setCategory(""); setShowVoided(true); }}>Clear filters</button></div>}
+                        {loaded.summary.expenses.length > 0 && visibleExpenses.length === 0 && <div className="empty-activity"><Search size={28} /><h3>No matching expenses</h3><button className="button button-outline" onClick={() => { setQuery(""); setCategory(""); setShowVoided(false); }}>Clear filters</button></div>}
 
                         {displayedExpenses.map((expense, index) => (
                             <Fragment key={expense.id}>
@@ -854,11 +863,11 @@ function DashboardContent({ groupInvites,
                             </article>
                             </Fragment>
                         ))}
-                        {!showLogs && loaded.summary.expenses.length > 0 && <div className="expense-log-footer"><p className="profile-member">{visibleExpenses.length > 6 ? "Showing your 6 most recent matching expenses." : "Explore the full month’s expense history."}</p><button type="button" className="button button-purple" disabled={disabled || Boolean(draft)} onClick={() => openScreen("logs", { logMonth: month })}>View all expenses <ChevronRight size={18} aria-hidden="true" /></button></div>}
+                        {!showLogs && loaded.summary.expenses.length > 0 && <div className="expense-log-footer"><p className="profile-member">Showing {displayedExpenses.length} recent {displayedExpenses.length === 1 ? "entry" : "entries"}</p><button type="button" className="button button-purple" disabled={disabled || Boolean(draft)} onClick={() => openScreen("logs", { logMonth: month })}>View all transactions <ChevronRight size={18} aria-hidden="true" /></button></div>}
                     </section>
                 )}
 
-                {!showLogs && ready && loaded && <SpendingChart expenses={loaded.summary.expenses} month={month} today={today} defaultCurrency={user.defaultCurrency} selectedCategory={category} onSelect={selected => { setCategory(selected); requestAnimationFrame(() => document.querySelector(".expense-list")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" })); }}/>}
+
 
                 {history && (
                     <Modal title="Expense history" onClose={() => setHistory(null)}>
@@ -899,7 +908,7 @@ function DashboardContent({ groupInvites,
                     </div>
                     </Modal>
                 )}
-                {!showLogs && <LoanSummary metricsHost={metricsHost} defaultCurrency={user.defaultCurrency} refreshKey={refresh} onOpenPeople={() => setShowPeople(true)} />}
+                {!showLogs && <LoanSummary pendingPayments={pendingPayments} metricsHost={metricsHost} defaultCurrency={user.defaultCurrency} refreshKey={refresh} onOpenPeople={() => setShowPeople(true)} />}
                 {showInvite && <InvitePaylet onClose={() => setShowInvite(false)} />}
                 {voidTarget && <Modal title="Void this expense?" busy={busy} onClose={() => { setVoidTarget(null); setError(""); }}>
                     <p><strong>{voidTarget.purpose}</strong> · {currencyLabel(voidTarget.currency)} {voidTarget.amount}</p>

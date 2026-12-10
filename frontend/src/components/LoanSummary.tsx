@@ -18,6 +18,7 @@ type CurrencyTotal = {
 };
 
 type Props = {
+  pendingPayments?: number;
   metricsHost?: HTMLElement | null;
   defaultCurrency?: string;
   contactId?: string;
@@ -38,7 +39,7 @@ type Result = {
 };
 
 export default function LoanSummary({
-  metricsHost, defaultCurrency, contactId,
+  metricsHost, defaultCurrency, contactId, pendingPayments = 0,
   refreshKey = 0,
   onOpenPeople,
 }: Props) {
@@ -104,21 +105,22 @@ export default function LoanSummary({
               : "Lending & borrowing"}
           </h2>
 
-          <p>
-            All recorded dates · Voided records excluded
-          </p>
+          {!metricsHost && <p>All recorded dates · Voided records excluded</p>}
         </div>
 
-        <button
+        {(!metricsHost || current?.error) && <button
           type="button"
           className="button button-outline"
           disabled={!current}
           onClick={() => setRetry((value) => value + 1)}
         >
-          <RefreshCw size={17} /> Refresh totals
-        </button>
+          <RefreshCw size={17} /> {current?.error ? "Retry" : "Refresh totals"}
+        </button>}
       </div>
 
+      {metricsHost && pendingPayments > 0 && <button className="review-payments" onClick={onOpenPeople}>
+        {pendingPayments} {pendingPayments === 1 ? "repayment" : "repayments"} to review <ArrowUpRight size={16}/>
+      </button>}
       {metricsHost && current?.recent?.map(entry => {
         const lent = entry.direction === "LENT";
         const label = entry.kind === "ADVANCE"
@@ -126,8 +128,9 @@ export default function LoanSummary({
           : (lent ? "Repayment received" : "You repaid");
         return <button className="money-activity" key={entry.id}
           onClick={() => openScreen("people", { person: entry.contactId })}>
-          <span>{entry.name}<small>{label} · {entry.date}</small></span>
-          <strong>{currencyLabel(entry.currency)} {entry.amount}</strong>
+          <span aria-hidden="true" className="loan-initials">{entry.name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase()}</span>
+          <span className="loan-person">{entry.name}<small>{label} · {new Date(entry.date).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}</small></span>
+          <strong className={lent ? "lent-value" : "borrowed-value"}>{currencyLabel(entry.currency)}{entry.amount}</strong>
         </button>;
       })}
       {!current && (
@@ -150,7 +153,7 @@ export default function LoanSummary({
         </div>
       )}
 
-      {current && current.totals.length > 0 && <details className="loan-breakdown" open={!metricsHost || !current.recent?.length}>
+      {current && current.totals.length > 0 && (!metricsHost || !current.recent?.length) && <details className="loan-breakdown" open={!metricsHost || !current.recent?.length}>
         <summary>Balance breakdown</summary>
         {current.totals.map((total) => (
         <article

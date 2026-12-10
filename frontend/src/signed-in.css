@@ -10,6 +10,7 @@
   --inset: #efefef;
   --tint: #eeeeff;
   --positive: #15803d;
+  --loan-amber: #884400;
   --negative: #b91c1c;
   --action-ink: #fff;
 }
@@ -24,6 +25,7 @@
   --inset: #222;
   --tint: #252545;
   --positive: #86d9a7;
+  --loan-amber: #ffd38a;
   --negative: #ff8585;
   --action-ink: #000;
 }
@@ -266,7 +268,7 @@
     & .expense-list { grid-area: 3/1/5/2; }
     & .workspace-shortcuts { grid-area: 3/2; }
     & .loan-summary-section { grid-area: 4/2; }
-    & .recent-groups { grid-area: 5/2; }
+    & .recent-groups { grid-area: 5/1; }
     & .spending-chart { grid-column: 1; }
   }
   @media(max-width:999px) {
@@ -279,4 +281,22 @@
     & .summary-grid p { font-size: 12px; }
     & .workspace-overview .dashboard-heading { flex-wrap: wrap; gap: 12px; }
   }
+}
+
+#root .paylet-workspace .overview-layout {
+  & .activity-heading { display:flex; flex-direction:row; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+  & .activity-filters[hidden] { display:none; }
+  & .activity-filters:not([hidden]) { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  & .activity-filters .search-field { flex:1 1 180px; min-width:0; }
+  & .filter-toggle, & .review-payments { display:inline-flex; align-items:center; gap:8px; min-height:38px; background:var(--inset); color:var(--ink); border:0; border-radius:99px; font-size:13px; padding:8px 14px; }
+  & .filter-toggle[aria-expanded=true], & .loan-initials { background:var(--tint); color:var(--plot); }
+  & .expense-log-footer .button { background:transparent; color:var(--plot); padding-inline:0; border:0; }
+  & .loan-initials { display:grid; place-items:center; flex:0 0 38px; height:38px; border-radius:50%; font-size:13px; }
+  & .loan-person { flex:1; min-width:0; }
+  & .loan-person small { margin-top:4px; font-size:13px; }
+  & .money-activity:last-child { border:0; }
+  & .money-activity strong { padding:5px 8px; font-size:14px; font-weight:500; border-radius:9px; max-width:45%; overflow-wrap:anywhere; white-space:normal; }
+  & .lent-value { color:var(--positive); background:color-mix(in srgb,#08b86e 12%,var(--panel)); }
+  & .review-payments, & .borrowed-value { color:var(--loan-amber); background:color-mix(in srgb,#ffb020 17%,var(--panel)); }
+  & .review-payments { width:100%; justify-content:space-between; border-radius:12px; min-height:46px; }
 }
