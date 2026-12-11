@@ -148,7 +148,7 @@ test("expense modal saves the existing API contract and edit keeps the version",
   await expect(dialog).toBeVisible();
   await expect(page.getByLabel("Amount", { exact: true })).toBeFocused();
   await page.getByLabel("Amount", { exact: true }).fill("125.50");
-  await page.getByLabel("Purpose", { exact: true }).fill("Bus ticket");
+  await page.getByLabel("Description", { exact: true }).fill("Bus ticket");
   await page.getByLabel("Category", { exact: true }).selectOption("Travel");
   await page.getByRole("button", { name: "Save expense" }).click();
   await expect(dialog).toHaveCount(0);
@@ -339,10 +339,10 @@ test("failed save stays in the dialog and retains the draft", async ({ page }) =
   await page.goto("/?view=dashboard");
   await page.getByRole("button", { name: "Add expense", exact: true }).first().click();
   await page.getByLabel("Amount", { exact: true }).fill("12");
-  await page.getByLabel("Purpose", { exact: true }).fill("Keep this draft");
+  await page.getByLabel("Description", { exact: true }).fill("Keep this draft");
   await page.getByRole("button", { name: "Save expense" }).click();
   await expect(page.getByRole("dialog").getByRole("alert")).toHaveText("Please try again.");
-  await expect(page.getByLabel("Purpose", { exact: true })).toHaveValue("Keep this draft");
+  await expect(page.getByLabel("Description", { exact: true })).toHaveValue("Keep this draft");
 });
 
 test("invitation is a private-data-free signup link and opens registration", async ({ page, context }) => {
@@ -544,7 +544,7 @@ for (const owner of [true, false]) {
     await expect(page.getByLabel("Who paid?")).toHaveAttribute("readonly", "");
     await expect(page.getByLabel("Who paid?")).toHaveValue("Aftab (You)");
     await page.getByLabel("Total amount").fill("100");
-    await page.getByLabel("Purpose", { exact: true }).fill("Dinner");
+    await page.getByLabel("Description", { exact: true }).fill("Dinner");
     await page.getByRole("button", { name: "Save shared expense" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.locator(".success-toast-left")).toContainText("Bill saved.");
@@ -1500,7 +1500,7 @@ test("Add again opens an unsaved personal draft with fresh identity and today's 
   await page.getByRole("button", { name: "Add again: Lunch with friends", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Add expense", exact: true });
   await expect(dialog.getByLabel("Amount", { exact: true })).toHaveValue("250.00");
-  await expect(dialog.getByLabel("Purpose", { exact: true })).toHaveValue("Lunch with friends");
+  await expect(dialog.getByLabel("Description", { exact: true })).toHaveValue("Lunch with friends");
   expect(writes).toHaveLength(0);
   await dialog.getByRole("button", { name: "Save expense", exact: true }).click();
   await expect(dialog).toHaveCount(0);
@@ -1616,7 +1616,7 @@ test("custom category creation retries safely, reuses duplicates and persists in
   await page.getByRole("button", { name: "Add expense", exact: true }).first().click();
   const dialog = page.getByRole("dialog", { name: "Add expense", exact: true });
   await dialog.getByLabel("Amount", { exact: true }).fill("12.50");
-  await dialog.getByLabel("Purpose", { exact: true }).fill("Hostel payment");
+  await dialog.getByLabel("Description", { exact: true }).fill("Hostel payment");
   await dialog.getByRole("button", { name: "Add category", exact: true }).click();
   await expect(dialog.getByRole("button", { name: "Save expense", exact: true })).toBeDisabled();
   await dialog.getByLabel("New category name", { exact: true }).fill("  Hostel   fees  ");

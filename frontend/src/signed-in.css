@@ -397,3 +397,28 @@
     & .summary-grid .month-expense-card { grid-column:auto; }
   }
 }#root .paylet-workspace .overview-layout .ledger-actions[open] .expense-row-actions { inset:calc(100% + 4px) 0 auto auto; }
+
+#root .paylet-workspace .expense-drawer {
+  & .expense-form { display: grid; gap: 22px; min-width: 0; }
+  & .expense-field-group, & .expense-money-group > div,
+  & .expense-category-field, & .category-create { display: grid; gap: 6px; min-width: 0; }
+  & .expense-money-group { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px; margin: 0; }
+  & .expense-field-group :is(label,input,select,p), & .expense-money-group :is(label,input,select) { margin: 0; }
+  & .expense-form :is(input,select) { width: 100%; min-width: 0; box-sizing: border-box; }
+  & #expense-amount { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+  & .category-add-link { justify-self: start; }
+  & .category-create { padding: 12px; border-radius: 12px; border: 1px solid var(--line); }
+  & .category-create-actions { align-items: center; }
+  & .category-create-actions .category-cancel { background: transparent; color: var(--ink); border: 0; }
+  & .expense-form .profile-actions { margin: 0; gap: 8px; }
+  & .expense-save { min-inline-size: 144px; transition: background-color 160ms ease, color 160ms ease; }
+  & .expense-save span { display: inline-flex; align-items: center; gap: 6px; }
+  & .expense-save[data-save-state="saved"] { background: var(--panel); color: var(--positive); border: 1px solid currentColor; opacity: 1; }
+  @media (max-width: 600px) {
+    & .expense-form .profile-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
+    & .expense-save { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    & .expense-save { transition: none; }
+  }
+}

@@ -31,9 +31,9 @@ export default function ExpenseCategorySelect({ value, categories, onChange, onA
     {name === null ? <button className="category-add-link" type="button" onClick={() => { setName(""); setNotice(""); onEditingChange(true); }}><Plus size={15} aria-hidden="true"/>Add category</button> : <div className="category-create">
       <label htmlFor="new-expense-category">New category name</label>
       <input id="new-expense-category" autoFocus value={name} maxLength={40} placeholder="e.g. Hostel fees" onChange={event => setName(event.target.value)} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); void save(); } }}/>
-      <p className="profile-member">Only your account can reuse this category.</p>
+      <p className="profile-member">Only you can use this category.</p>
       {error && <p className="error-message" role="alert">{error}</p>}
-      <div className="category-create-actions"><button className="button button-green" type="button" onClick={() => void save()} disabled={saving}>{saving ? "Saving…" : "Save category"}</button><button className="button button-danger" type="button" onClick={close} disabled={saving}>Cancel category</button></div>
+      <div className="category-create-actions"><button className="button button-green" type="button" onClick={() => void save()} disabled={saving}>{saving ? "Saving…" : "Save category"}</button><button className="button category-cancel" type="button" onClick={close} disabled={saving} aria-label="Cancel category">Cancel</button></div>
     </div>}
     {notice && <p className="profile-member" role="status">{notice}</p>}
   </div>;

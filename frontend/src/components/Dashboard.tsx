@@ -180,6 +180,7 @@ function DashboardContent({ groupInvites,
     const [error, setError] = useState("");
     const [notice, setNotice] = useState("");
     const [refreshing, setRefreshing] = useState(false);
+    const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
     const [busy, setBusy] = useState(false);
 
     const [draft, setDraft] = useState<Expense | null>(null);
@@ -291,6 +292,7 @@ function DashboardContent({ groupInvites,
         }
 
         setBusy(true);
+        setSaveState("saving");
         setError("");
         setNotice("");
 
@@ -316,6 +318,10 @@ function DashboardContent({ groupInvites,
                 }
             );
 
+            setSaveState("saved");
+            if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                await new Promise(resolve => window.setTimeout(resolve, 450));
+            }
             setMonth(draft.date.slice(0, 7));
             setDraft(null);
             setHistory(null);
@@ -329,6 +335,7 @@ function DashboardContent({ groupInvites,
                     : "Unable to save."
             );
         } finally {
+            setSaveState("idle");
             setBusy(false);
         }
     }
@@ -708,9 +715,9 @@ function DashboardContent({ groupInvites,
                         {error && <p className="error-message" role="alert">{error}</p>}
 
                         <form onSubmit={saveExpense}>
-                            <fieldset disabled={disabled}>
+                            <fieldset className="expense-form" disabled={disabled}>
                                 {!editing && (
-                                    <>
+                                    <div className="expense-field-group">
                                         <label htmlFor="expense-type">
                                             Expense type
                                         </label>
@@ -731,7 +738,7 @@ function DashboardContent({ groupInvites,
                                                 Split with others
                                             </option>
                                         </select>
-                                    </>
+                                    </div>
                                 )}
 
                                 {expenseType === "shared" ? (
@@ -741,7 +748,7 @@ function DashboardContent({ groupInvites,
                                     </div>
                                 ) : (
                                     <>
-                                        <div className="profile-fields-row">
+                                        <div className="profile-fields-row expense-money-group">
                                             <div>
                                                 <label htmlFor="expense-amount">
                                                     Amount
@@ -798,8 +805,9 @@ function DashboardContent({ groupInvites,
                                             </div>
                                         </div>
 
+                                        <div className="expense-field-group">
                                         <label htmlFor="expense-purpose">
-                                            Purpose
+                                            Description
                                         </label>
 
                                         <input
@@ -816,13 +824,11 @@ function DashboardContent({ groupInvites,
                                             required
                                         />
 
-                                        <div className="profile-fields-row">
-                                            <div>
                                                 <ExpenseCategorySelect key={draft.id} value={draft.category} categories={loaded?.choices.categories ?? []} onChange={name => updateDraft("category", name)} onEditingChange={setAddingCategory} onSavingChange={setBusy} onAdded={name => setLoaded(current => current ? { ...current, choices: { ...current.choices, categories: [...new Set([...current.choices.categories, name])] } } : current)}/>
 
-                                            </div>
+                                        </div>
 
-                                            <div>
+                                        <div className="expense-field-group">
                                                 <label htmlFor="expense-date">
                                                     Date
                                                 </label>
@@ -841,7 +847,6 @@ function DashboardContent({ groupInvites,
                                                     }
                                                     required
                                                 />
-                                            </div>
                                         </div>
                                     </>
                                 )}
@@ -849,11 +854,12 @@ function DashboardContent({ groupInvites,
                                 <div className="profile-actions">
                                     {expenseType === "personal" && (
                                         <button
-                                            className="button button-green"
+                                            className="button button-primary expense-save"
+                                            data-save-state={saveState}
                                             type="submit"
                                             disabled={addingCategory}
                                         >
-                                            <CheckCircle2 size={18} /> {busy ? "Saving…" : "Save expense"}
+                                            <span>{saveState === "saved" && <CheckCircle2 size={18} aria-hidden="true" />} {saveState === "saved" ? "Saved" : saveState === "saving" ? "Saving…" : "Save expense"}</span>
                                         </button>
                                     )}
 
