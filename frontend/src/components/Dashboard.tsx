@@ -22,7 +22,7 @@ import NotificationCenter from "./NotificationCenter";
 import ExpenseCategorySelect from "./ExpenseCategorySelect";
 import { WorkspaceInvitations, useGroupInvitations } from "../hooks/useGroupInvitations";
 import "./groups.css";
-import { MoreHorizontal, CopyPlus, ArrowUpLeft, BarChart3, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, CircleSlash, History, Pencil, Plus, ReceiptText, RefreshCw, Search, Sparkles, UserRound, Users, ChevronDown, Utensils, ShoppingBasket, Bus, ShoppingBag, House, HeartPulse, GraduationCap, Film, Zap } from "lucide-react";
+import { MoreHorizontal, CopyPlus, ArrowUpLeft, BarChart3, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, CircleSlash, History, Pencil, Plus, ReceiptText, RefreshCw, Search, UserRound, Users, ChevronDown, Utensils, ShoppingBasket, Bus, ShoppingBag, House, HeartPulse, GraduationCap, Film, Zap } from "lucide-react";
 import Modal from "./Modal";
 import InvitePaylet from "./InvitePaylet";
 import { openScreen, useScreen } from "../lib/navigation";
@@ -116,19 +116,17 @@ function DashboardContent({ groupInvites,
 }: Props & {groupInvites: ReturnType<typeof useGroupInvitations>}) {
     const notifySuccess = useSuccessToast();
     const today = todayIn(user.timezone);
-    const [showAi, setShowAi] = useScreen("ai");
     const [showProfile, setShowProfile] = useScreen("profile");
     const [showLogs, setShowLogs] = useScreen("logs");
     const [showPeople, setShowPeople] = useScreen("people");
     const [showReports, setShowReports] = useScreen("reports");
     const [showGroups, setShowGroups] = useScreen("groups");
     const [quickText, setQuickText] = useState("");
+    const [quickEntry, setQuickEntry] = useState<{ text: string; photo: boolean } | null>(null);
     const [action, setAction] = useState("");
     // Consume the shortcut only on its destination's first render.
-    if (action && !((showAi && (action === "text" || action === "photo")) ||
-        (showGroups && action === "group") || (showPeople && action === "person"))) {
+    if (action && !((showGroups && action === "group") || (showPeople && action === "person"))) {
         setAction("");
-        setQuickText("");
     }
     const [showInvite, setShowInvite] = useState(false);
     const [query, setQuery] = useState("");
@@ -387,7 +385,6 @@ function DashboardContent({ groupInvites,
             setBusy(false);
         }
     }
-    if (showAi) return <AiQuickAdd initialText={quickText} photoMode={action === "photo"} onBack={() => { setShowAi(false); setRefresh((value) => value + 1); }} />;
 
     if (showGroups) {
         return (
@@ -430,7 +427,6 @@ function DashboardContent({ groupInvites,
     }
 
     const dashboardLinks = <>
-                    <button type="button" className="button button-purple dashboard-ai-nav" disabled={disabled || Boolean(draft)} onClick={() => setShowAi(true)}><Sparkles size={18} /> AI Quick Add</button>
                     <button
                         type="button"
                         className="button button-blue pg-nav"
@@ -695,16 +691,26 @@ function DashboardContent({ groupInvites,
                 )}
 
                 </section>
-                {showLogs ? transactions : <OverviewTools onAdd={beginAdd} ready={ready} onInvite={() => setShowInvite(true)} disabled={disabled} onStart={(task, text) => {
+                {showLogs ? transactions : <OverviewTools text={quickText} onTextChange={setQuickText} onAdd={beginAdd} ready={ready} onInvite={() => setShowInvite(true)} disabled={disabled} onStart={(task, text) => {
+                        if (task === "text" || task === "photo") {
+                            setQuickEntry({ text, photo: task === "photo" });
+                            return;
+                        }
                         setAction(task);
-                        setQuickText(text);
-                        openScreen(task === "person" ? "people" : task === "group" ? "groups" : "ai");
+                        openScreen(task === "person" ? "people" : "groups");
                     }}
                         transactions={transactions}
                         spending={ready && loaded && <DailySpending key={month} expenses={loaded.summary.expenses} month={month} day={expenseDate} currency={user.defaultCurrency}/>}
                         lending={<LoanSummary pendingPayments={pendingPayments} metricsHost={metricsHost} defaultCurrency={user.defaultCurrency} refreshKey={refresh} onOpenPeople={() => setShowPeople(true)} />}
                     />}
 
+                {quickEntry && <AiQuickAdd initialText={quickEntry.text} photoMode={quickEntry.photo}
+                    onBack={() => setQuickEntry(null)} onSaved={alreadySaved => {
+                        setQuickEntry(null);
+                        setQuickText("");
+                        setRefresh(value => value + 1);
+                        notifySuccess(alreadySaved ? "Entry already saved. No duplicate was added." : "Entry saved.");
+                    }}/>}
                 {draft && (
                     <Modal className="expense-drawer" title={editing ? "Edit expense" : "Add expense"} busy={disabled} onClose={() => { setDraft(null); setError(""); }}>
                         {error && <p className="error-message" role="alert">{error}</p>}

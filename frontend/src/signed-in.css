@@ -499,3 +499,26 @@
     background: var(--tint);
   }
 }
+
+#root .paylet-workspace {
+  & .quick-privacy { color: var(--secondary); font-size: 12px; line-height: 1.4; }
+  & dialog.quick-add-dialog { width: min(760px, calc(100vw - 32px)); max-height: 90dvh; }
+  & .quick-add-dialog .quick-add-flow { min-height: 0; padding: 0; margin: 0; background: transparent; }
+  & .quick-add-flow .pqa-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  & .quick-add-flow .pqa-card { border: 0; padding: 0; border-radius: 0; }
+  & .quick-add-flow #ai-review { border-top: 1px solid var(--line); padding-top: 16px; }
+  & .quick-add-flow #ai-review[hidden] { display: none; }
+  & .quick-add-flow .pqa-muted { overflow-wrap: anywhere; }
+  & .quick-add-save { min-width: 170px; transition: background-color 160ms ease, color 160ms ease; }
+  & .quick-add-save[data-saved=true] { background: var(--panel); color: var(--positive); border-color: currentColor; opacity: 1; }
+  @media (max-width: 600px) {
+    & dialog.quick-add-dialog {
+      position: fixed; inset: auto 0 0; margin: 0; width: 100%; max-width: none;
+      max-height: 92dvh; border-radius: 20px 20px 0 0; padding-bottom: max(16px, env(safe-area-inset-bottom));
+    }
+    & .quick-add-save { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    & .quick-add-save { transition: none; }
+  }
+}

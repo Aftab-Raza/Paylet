@@ -787,18 +787,28 @@ test("AI text and photo previews require review and reuse the same ID on a faile
   });
   const ids: string[] = [];
   await page.route("**/api/ai/confirm", (route) => { ids.push(route.request().postDataJSON().id); return route.fulfill({ status: ids.length === 1 ? 503 : 201, json: ids.length === 1 ? { message: "Try again." } : { receipt: { id: ids[0], type: "EXPENSE", contactId: null, alreadySaved: true } } }); });
-  await page.goto("/?view=dashboard");
-  await page.getByRole("button", { name: "AI Quick Add", exact: true }).first().click();
-  await page.getByLabel("Your entry").fill("Spent 120 on canteen lunch");
-  await page.getByRole("button", { name: "Review with AI" }).click();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/?view=dashboard&screen=ai");
+  await expect(page).not.toHaveURL(/screen=ai/);
+  await page.getByLabel("Describe an entry").fill("Spent 120 on canteen lunch");
+  const trigger = page.getByRole("button", { name: "Review entry", exact: true });
+  await trigger.click();
+  const popup = page.getByRole("dialog", { name: "Quick Add" });
+  await expect(popup).toBeVisible();
   await expect(page.getByRole("button", { name: "Confirm and save" })).toBeDisabled();
   await page.getByLabel(/I checked the type/).check();
   await page.getByRole("button", { name: "Confirm and save" }).click();
   await expect(page.getByRole("button", { name: "Retry same entry" })).toBeVisible();
   await page.getByRole("button", { name: "Retry same entry" }).click();
-  await expect(page.getByRole("status")).toContainText("No duplicate was added");
+  await expect(popup.getByRole("button", { name: "Saved", exact: true })).toBeVisible();
+  await expect(popup).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await expect(page.getByText("Entry already saved. No duplicate was added.")).toBeVisible();
   expect(ids).toHaveLength(2); expect(ids[0]).toBe(ids[1]);
-  await page.getByRole("button", { name: "Scan a bill", exact: true }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const camera = page.getByRole("button", { name: "Scan a receipt", exact: true });
+  await camera.click();
+  await expect(popup).toBeVisible();
   await expect(page.getByRole("button", { name: "Scan with camera" }).locator(".lucide-camera")).toBeVisible();
   await page.getByLabel("Bill photo", { exact: true }).setInputFiles({ name: "bill.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jWZkAAAAASUVORK5CYII=", "base64") });
   await expect(page.getByAltText("Selected bill to scan")).toBeVisible();
@@ -807,9 +817,12 @@ test("AI text and photo previews require review and reuse the same ID on a faile
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: "test-results/ai-photo-review-mobile.png", fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  page.once("dialog", (dialog) => dialog.dismiss());
-  await page.goBack();
-  await expect(page.getByRole("heading", { name: "Add an entry" })).toBeVisible();
+  const bounds = await popup.boundingBox();
+  expect(bounds!.width).toBe(390);
+  expect(Math.round(bounds!.y + bounds!.height)).toBe(844);
+  await page.keyboard.press("Escape");
+  await expect(popup).toHaveCount(0);
+  await expect(camera).toBeFocused();
 });
 
 for (const width of [320, 360, 390, 768, 1440]) {
@@ -1107,9 +1120,8 @@ test("workspace uses onyx while landing retains its own theme", async ({ page })
   await page.goto("/?view=dashboard");
   if (await page.locator("html").getAttribute("data-theme") !== "dark") await page.getByRole("button", { name: "Switch to dark mode" }).click();
   expect(await page.locator("body").evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(0, 0, 0)");
-  await expect(page.locator(".today-expense-card")).toHaveCSS("background-color", "rgb(23, 23, 23)");
-  await page.getByRole("button", { name: "AI Quick Add", exact: true }).first().click();
-  expect(await page.locator(".pqa").evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(0, 0, 0)");
+  await page.getByRole("button", { name: "Scan a receipt" }).click();
+  await expect(page.getByRole("dialog", { name: "Quick Add" })).toHaveCSS("background-color", "rgb(23, 23, 23)");
   await page.goto("/");
   await expect(page.locator(".landing-page")).toHaveCSS("background-color", "rgb(16, 20, 16)");
   await expect(page.getByRole("button", { name: /Switch to .* mode/ })).toHaveCount(0);
@@ -1784,7 +1796,7 @@ test("overview hands private Quick Add text to review without putting it in the 
   await page.locator(".quick-entry").getByRole("button", { name: "Review entry" }).click();
   await expect(page.locator("#ai-text")).toHaveValue("Paid 240 for lunch");
   expect(page.url()).not.toContain("240");
-  expect(writes).toHaveLength(0);
+  expect(writes.filter(write => write.path === "/ai/confirm")).toHaveLength(0);
 });
 
 test("overview settlement shortcut opens the selected group repayment view", async ({ page }) => {

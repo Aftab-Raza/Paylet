@@ -1,11 +1,11 @@
 import BrandMark from "./BrandMark";
-import { BarChart3, LayoutDashboard, ReceiptText, Sparkles, UserRound, Users, Wallet } from "lucide-react";
+import { BarChart3, LayoutDashboard, ReceiptText, UserRound, Users, Wallet } from "lucide-react";
 import { openScreen, useHistoryParam } from "../lib/navigation";
 
 const destinations = [
   ["dashboard", "Overview", LayoutDashboard], ["logs", "Transactions", ReceiptText],
   ["groups", "Groups", Users], ["people", "People", UserRound],
-  ["reports", "Analytics", BarChart3], ["ai", "AI Quick Add", Sparkles], ["profile", "My profile", Wallet],
+  ["reports", "Analytics", BarChart3], ["profile", "My profile", Wallet],
 ] as const;
 export default function WorkspaceRail({ disabled, beforeNavigate }: { disabled?: boolean; beforeNavigate?: () => boolean }) {
   const [screen] = useHistoryParam("screen");

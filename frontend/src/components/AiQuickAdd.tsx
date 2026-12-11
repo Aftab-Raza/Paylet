@@ -1,12 +1,10 @@
-import BrandMark from "./BrandMark";
-import PageNavigation from "./PageNavigation";
-import { useEffect, useRef, useState } from "react";
+import Modal from "./Modal";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { currencyLabel } from "../lib/currencyLabel";
 import type { FormEvent } from "react";
 import { api } from "../lib/api";
 import "./ai-quick-add.css";
-import { Camera, Check, CheckCircle2, FileImage, ImagePlus, LoaderCircle, Pencil, ReceiptText, ScanLine, Trash2, Type, Wallet } from "lucide-react";
-import { useNavigationGuard } from "../lib/navigation";
+import { Camera, Check, ImagePlus, LoaderCircle, Pencil, ReceiptText, ScanLine, Trash2, Type, Wallet } from "lucide-react";
 
 type Intent = "EXPENSE" | "LENT" | "BORROWED" | "REPAYMENT_RECEIVED" | "REPAYMENT_PAID";
 type Contact = { id: string; name: string; nickname: string | null; isArchived: boolean; version: number };
@@ -22,7 +20,7 @@ const labels: Record<Intent, string> = { EXPENSE: "Personal expense", LENT: "I l
 function message(error: unknown) { return error instanceof Error ? error.message : "Request failed. Please try again."; }
 function errorStatus(error: unknown) { return typeof error === "object" && error !== null && "status" in error && typeof error.status === "number" ? error.status : 0; }
 
-export default function AiQuickAdd({ onBack, initialText = "", photoMode = false }: { onBack: () => void; initialText?: string; photoMode?: boolean }) {
+export default function AiQuickAdd({ onBack, onSaved, initialText = "", photoMode = false }: { onBack: () => void; onSaved: (alreadySaved: boolean) => void; initialText?: string; photoMode?: boolean }) {
   const [loaded, setLoaded] = useState<{ contacts: Contact[]; options: Options } | null>(null);
   const [loadKey, setLoadKey] = useState(0);
   const [loadError, setLoadError] = useState("");
@@ -42,10 +40,13 @@ export default function AiQuickAdd({ onBack, initialText = "", photoMode = false
   const mounted = useRef(true);
   const uploadRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
-  useNavigationGuard(() => {
-    if (pending) { window.alert("Confirm the save result with Retry same entry before leaving this page."); return false; }
-    return !(text || photo || draft) || window.confirm("Leave and discard this unsaved entry?");
-  });
+  const autoReview = useRef(!photoMode && initialText.trim().length >= 3);
+  const prepareInitialText = useEffectEvent(() => { void prepare(); });
+  useEffect(() => {
+    if (!loaded || !autoReview.current) return;
+    autoReview.current = false;
+    prepareInitialText();
+  }, [loaded]);
   useEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; };
@@ -82,8 +83,8 @@ export default function AiQuickAdd({ onBack, initialText = "", photoMode = false
     setDraft((current) => current ? { ...current, [key]: value } : current);
     setReviewed(false);
   }
-  async function prepare(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function prepare(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault();
     if (inFlight.current || pending) return;
     if (inputMode === "photo" && !photo) { setError("Choose a bill photo first."); return; }
     inFlight.current = true; setBusy(true); setError(""); setDraft(null); setPreview(null); setReceipt(null); setReviewed(false);
@@ -111,8 +112,11 @@ export default function AiQuickAdd({ onBack, initialText = "", photoMode = false
     try {
       const result = await api<{ receipt: Receipt }>("/ai/confirm", { method: "POST", body: JSON.stringify(payload) });
       if (!mounted.current) return;
-      setReceipt(result.receipt); setPhoto(null); setPhotoNotes(""); setPhotoKey((value) => value + 1); setPending(null); setDraft(null); setPreview(null); setText(""); setReviewed(false);
-      setLoadKey((value) => value + 1);
+      setReceipt(result.receipt);
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        await new Promise(resolve => window.setTimeout(resolve, 450));
+      }
+      if (mounted.current) onSaved(result.receipt.alreadySaved);
     } catch (err) {
       if (!mounted.current) return;
       const status = errorStatus(err);
@@ -126,7 +130,8 @@ export default function AiQuickAdd({ onBack, initialText = "", photoMode = false
   }
   function confirm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draft || !loaded || !reviewed || pending) return;
+    if (pending) { void save(pending); return; }
+    if (!draft || !loaded || !reviewed || receipt) return;
     const person = loaded.contacts.find((contact) => contact.id === draft.contactId);
     const contact: Payload["contact"] = draft.intent === "EXPENSE" ? null : draft.contactId === "new"
       ? { mode: "new", id: draft.newContactId, name: draft.newName }
@@ -142,14 +147,10 @@ export default function AiQuickAdd({ onBack, initialText = "", photoMode = false
   const formattedDate = draft && /^\d{4}-\d{2}-\d{2}$/.test(draft.date) && !Number.isNaN(Date.parse(draft.date))
     ? new Intl.DateTimeFormat("en", { weekday: "long", year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${draft.date}T00:00:00Z`)) : "Choose a date";
 
-  return <main className="pqa">
-    <header className="pqa-header"><a className="brand" href="/"><BrandMark/><span>Paylet.</span></a><PageNavigation onBack={onBack} disabled={locked}/></header>
-    <div className="pqa-page-heading"><h1>Add an entry</h1><p>One expense, loan or repayment. You stay in control.</p></div>
-    <div className="pqa-steps" aria-label="Entry steps"><span aria-current={!draft && !receipt ? "step" : undefined}><Type size={16} /> 1. Describe</span><span aria-current={draft ? "step" : undefined}><Pencil size={16} /> 2. Review</span><span aria-current={receipt ? "step" : undefined}><CheckCircle2 size={16} /> 3. Save</span></div>
+  return <Modal title="Quick Add" className="quick-add-dialog" busy={locked} onClose={onBack}>
+    <div className="pqa quick-add-flow">
     {loadError && <div className="pqa-error" role="alert">{loadError} <button className="pqa-btn pqa-outline" onClick={() => setLoadKey((value) => value + 1)}>Reload options</button></div>}
     {error && <div className="pqa-error" role="alert">{error}</div>}
-    {receipt && <div className="pqa-success" role="status">{receipt.alreadySaved ? "This entry was already saved. No duplicate was added." : "Saved successfully."} {receipt.type === "EXPENSE" ? "Find it in expenses and the report for its date." : "Find it in People. The person's totals and dashboard lending totals have been updated."}</div>}
-    {pending && <section className="pqa-card"><h2>Confirming your save</h2><p>Your reviewed entry is locked until its save is confirmed. Retry sends the same entry ID.</p><button className="pqa-btn pqa-green" type="button" disabled={busy} onClick={() => void save(pending)}>{busy ? "Saving…" : "Retry same entry"}</button></section>}
     {!loaded && !loadError && <p role="status">Loading your contacts and currencies…</p>}
     <div className="pqa-layout"><section className="pqa-card">
       <div className="pqa-title-row"><h2>What happened?</h2></div><p className="pqa-muted">Write naturally in English or Hinglish, or use a bill photo.</p>
@@ -157,7 +158,7 @@ export default function AiQuickAdd({ onBack, initialText = "", photoMode = false
       <form onSubmit={(event) => void prepare(event)}>
         {inputMode === "text" ? <>
         <label htmlFor="ai-text">Your entry</label>
-        <textarea id="ai-text" required minLength={3} maxLength={2000} rows={6} value={text} disabled={locked} onChange={(event) => { setText(event.target.value); setPreview(null); setDraft(null); setReviewed(false); }} placeholder="I lent Uncle 250 rupees for groceries today" />
+        <textarea id="ai-text" required minLength={3} maxLength={2000} rows={3} value={text} disabled={locked} onChange={(event) => { setText(event.target.value); setPreview(null); setDraft(null); setReviewed(false); }} placeholder="I lent Uncle 250 rupees for groceries today" />
         </> : <>
           <div className="pqa-upload-actions"><button type="button" className="button button-blue" disabled={locked} onClick={() => cameraRef.current?.click()}><Camera size={18} /> Scan with camera</button><button type="button" className="button button-outline" disabled={locked} onClick={() => uploadRef.current?.click()}><ImagePlus size={18} /> Upload photo</button><p className="pqa-upload-hint">JPG, PNG or WebP · Up to 6 MB · One bill per scan</p></div><input ref={uploadRef} key={photoKey} className="pqa-hidden-input" aria-label="Bill photo" type="file" accept="image/jpeg,image/png,image/webp" disabled={locked} onChange={(event) => choosePhoto(event.target.files?.[0])} /><input ref={cameraRef} key={`camera-${photoKey}`} className="pqa-hidden-input" aria-label="Camera photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" disabled={locked} onChange={(event) => choosePhoto(event.target.files?.[0])} />
           {photo && <><img src={photo.url} alt="Selected bill to scan" className="pqa-receipt-photo" /><p className="pqa-muted">{photo.file.name}</p><button type="button" className="pqa-btn pqa-outline" disabled={locked} onClick={() => { choosePhoto(undefined); setPhotoKey((value) => value + 1); }}><Trash2 size={17} /> Remove photo</button></>}
@@ -169,9 +170,8 @@ export default function AiQuickAdd({ onBack, initialText = "", photoMode = false
       </form>
       {inputMode === "text" && <div className="pqa-examples"><span className="pqa-muted">Try an example</span>{["I spent 200 rupees on lunch today", "Maine Uncle ko 250 rupees udhaar diye groceries ke liye", "Uncle returned 200 rupees of the money I lent him today"].map((example) => <button type="button" key={example} disabled={locked} onClick={() => { setText(example); setPreview(null); setDraft(null); setReviewed(false); }}>{example}</button>)}</div>}
     </section>
-    <section className="pqa-card" aria-live="polite" id="ai-review">
+    <section className="pqa-card" id="ai-review" hidden={!preview && !draft}>
       <div className="pqa-title-row"><ReceiptText size={22} /><h2>Review your entry</h2></div>
-      {!preview && !draft && <div className="pqa-empty-review">{busy ? <LoaderCircle size={38} className="pqa-spinner" /> : <FileImage size={42} />}<h3>{busy ? "Reading your entry..." : "Your next entry starts here"}</h3><p>{busy ? "Preparing the details for you to check." : "Add a description or a bill photo. Nothing is saved until you review and confirm."}</p></div>}
       {preview && <>
         {preview.draft.merchantName && <p><strong>Merchant detected:</strong> {preview.draft.merchantName}<br /><small>The merchant name prefills Purpose. Keep it there to include it in your saved expense, or edit/clear it.</small></p>}
         {preview.draft.questions.length > 0 && <div className="pqa-note"><ul>{preview.draft.questions.map((question, index) => <li key={index}>{question}</li>)}</ul></div>}
@@ -199,10 +199,15 @@ export default function AiQuickAdd({ onBack, initialText = "", photoMode = false
           {draft.intent === "EXPENSE" && <label>Category<select value={draft.category} onChange={(event) => change("category", event.target.value)}>{loaded.options.categories.map((category) => <option key={category}>{category}</option>)}</select></label>}
           <div className="pqa-note">{draft.intent === "EXPENSE" ? "Adds to your personal spending for this date." : draft.intent === "LENT" ? "Increases the amount this person owes you." : draft.intent === "BORROWED" ? "Increases the amount you owe this person." : draft.intent === "REPAYMENT_RECEIVED" ? "Reduces this person's total owed to you. It is not income or a personal expense." : "Reduces your total owed to this person. It is not counted again as spending."}</div>
           <label className="pqa-check"><input type="checkbox" checked={reviewed} onChange={(event) => setReviewed(event.target.checked)} required /><span>I checked the type, person, amount, currency, purpose and date.{draft.contactId === "new" ? " Create this private contact with the entry." : ""}</span></label>
-          <button type="submit" className="pqa-btn pqa-green" disabled={!reviewed || (draft.intent !== "EXPENSE" && (!draft.contactId || Boolean(person?.isArchived && !repayment)))}><Check size={18} /> Confirm and save</button>
         </fieldset>
+        <button type="submit" className="button button-primary quick-add-save" data-saved={Boolean(receipt)}
+          disabled={busy || Boolean(receipt) || (!pending && (!reviewed || (draft.intent !== "EXPENSE" && (!draft.contactId || Boolean(person?.isArchived && !repayment)))))}>
+          {receipt && <Check size={18} aria-hidden="true"/>}
+          {receipt ? "Saved" : busy && pending ? "Saving…" : pending ? "Retry same entry" : "Confirm and save"}
+        </button>
         <p className="pqa-muted">Loan and repayment entries cannot be edited after saving. Delete and recreate an incorrect entry from People.</p>
       </form></>}
     </section></div>
-  </main>;
+    </div>
+  </Modal>;
 }

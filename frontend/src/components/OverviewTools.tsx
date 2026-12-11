@@ -6,6 +6,8 @@ import { openScreen } from "../lib/navigation";
 
 type Group = { id: string; name: string; members: unknown[] };
 type Props = {
+  text: string;
+  onTextChange: (value: string) => void;
   spending: ReactNode; transactions: ReactNode; lending: ReactNode;
   disabled: boolean;
   onAdd: () => void;
@@ -14,8 +16,7 @@ type Props = {
   onStart: (task: "text" | "photo" | "group" | "person", text: string) => void;
 };
 
-export default function OverviewTools({ disabled, onStart, onAdd, onInvite, ready, spending, transactions, lending }: Props) {
-  const [text, setText] = useState("");
+export default function OverviewTools({ disabled, onStart, onAdd, onInvite, ready, spending, transactions, lending, text, onTextChange }: Props) {
   const [groups, setGroups] = useState<Group[]>([]);
   const [settling, setSettling] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -48,9 +49,10 @@ export default function OverviewTools({ disabled, onStart, onAdd, onInvite, read
       <h2><Sparkles size={19}/> Quick Add</h2>
       <div className="quick-input">
         <input aria-label="Describe an entry" placeholder="₹240 for lunch" maxLength={2000}
-          value={text} onChange={event => setText(event.target.value)} disabled={disabled}/>
+          value={text} onChange={event => onTextChange(event.target.value)} disabled={disabled}/>
         <button type="button" aria-label="Scan a receipt" disabled={disabled} onClick={() => onStart("photo", text)}><Camera size={18}/></button>
       </div>
+      <small className="quick-privacy">Review sends your entry text and date/currency context to Groq.</small>
       <button type="submit" className="button button-primary quick-review" disabled={disabled}>Review entry</button>
     </form>
     <section className="workspace-shortcuts">

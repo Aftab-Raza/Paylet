@@ -1,5 +1,13 @@
 import { useEffect, useSyncExternalStore } from "react";
 
+function normalizeLegacyQuickAdd() {
+  const url = new URL(location.href);
+  if (url.searchParams.get("screen") !== "ai") return;
+  url.searchParams.delete("screen");
+  history.replaceState(history.state, "", url);
+}
+normalizeLegacyQuickAdd();
+
 const navigationEvent = "paylet:navigate";
 let navigationGuard: (() => boolean) | null = null;
 let previousUrl = location.href;
@@ -30,6 +38,7 @@ window.addEventListener("popstate", (event) => {
     window.dispatchEvent(new Event(navigationEvent));
     return;
   }
+  normalizeLegacyQuickAdd();
   previousUrl = location.href;
   previousState = history.state;
 }, true);
