@@ -240,12 +240,12 @@
   & .workspace-overview .month-toolbar .refresh-button { width: 44px; padding: 0; }
   & .quick-entry { align-self: stretch; align-content: space-between; }
   & .dashboard-fab { bottom: 24px; }
-  @media(min-width: 1100px) {
+  @media(min-width: 1024px) {
     & .workspace-rail { flex: 1; }
     & .workspace-rail nav { flex: 1; justify-content: center; gap: 12px; }
     & .home-page:has(.overview-layout) .workspace-rail [data-screen="profile"] { display: none; }
   }
-  @media(max-width: 1099px) {
+  @media(max-width: 1023px) {
     & .workspace-rail { display: block; position: fixed; inset: auto 0 0; z-index: 12; background: var(--panel); padding: 4px 4px max(4px,env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
     & .workspace-rail :is(.brand,[data-screen="ai"],[data-screen="profile"]) { display: none; }
     & .workspace-rail nav { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); }
@@ -255,7 +255,7 @@
     & :is(.signed-in-page,.pqa) { padding-bottom: 96px; }
     & .dashboard-fab { bottom: 84px; }
   }
-  @media(min-width: 1100px) {
+  @media(min-width: 1024px) {
     & .overview-layout { display: grid; grid-template-columns: minmax(0,2fr) minmax(320px,1fr); align-items: start; }
     & .workspace-overview { grid-column: 1/-1; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; }
     & .workspace-overview > :not(.dashboard-heading,.month-toolbar) { grid-column: 1/-1; }
@@ -272,7 +272,7 @@
     & .recent-groups { grid-area: 5/1; }
     & .spending-chart { grid-column: 1; }
   }
-  @media(max-width:1099px) {
+  @media(max-width:1023px) {
     & .overview-layout > .workspace-overview { order: -5; }
     & .quick-entry { order: -4; }
     & .overview-layout > .expense-list { order: -3; }
@@ -329,12 +329,12 @@
   & .money-activity strong { flex:none; }
   & .expense-row { margin:0; padding-block:14px; }
   & .expense-date-heading.overview-date svg { display:none; }
-  @media(min-width:1100px) {
+  @media(min-width:1024px) {
     & .summary-grid { grid-template-columns:1.3fr 1fr 1fr; }
     & .overview-primary { grid-area:2/1; }
     & .overview-secondary { grid-area:2/2; }
   }
-  @media(max-width:1099px) {
+  @media(max-width:1023px) {
     & .overview-column { display:contents; }
     & .workspace-overview { order:0; }
     & .overview-column > .quick-entry { order:1; }
@@ -346,7 +346,7 @@
     & .summary-grid .month-expense-card { grid-column:1/-1; }
   }
 }
-@media(min-width:1100px) {
+@media(min-width:1024px) {
   #root .paylet-workspace .home-page:has(.overview-layout) .workspace-rail [data-screen="ai"] { display:none; }
 }
 #root .paylet-workspace .overview-layout .overview-month { display:flex; width:max-content; justify-self:end; }
@@ -354,7 +354,7 @@
 #root .paylet-workspace .overview-layout .expense-row-right { flex:0 0 auto; justify-content:flex-end; }
 #root .paylet-workspace .overview-layout .workspace-shortcuts h2 {margin-top:0;}
 #root .paylet-workspace .home-page:has(.overview-layout) .desktop-actions .workspace-account { border:0; border-radius:50%; width:38px; height:38px; justify-content:center; background:var(--tint); color:var(--plot); }
-@media(min-width:1100px) {
+@media(min-width:1024px) {
   #root .paylet-workspace .home-page:has(.overview-layout) .dashboard-fab { display:none; }
   #root .paylet-workspace .overview-layout .workspace-overview { grid-template-columns:minmax(0,1fr) max-content max-content; }
 }
@@ -373,7 +373,7 @@
   & .expense-log-footer .button { width:auto; margin:0 0 0 auto; }
   & .daily-spend header, & .activity-filters { flex-wrap:wrap; }
   & .activity-filters > *, & .summary-grid > * { min-width:0; max-width:100%; }
-  @media(max-width:1099px) {
+  @media(max-width:1023px) {
     & .app-header { min-height:60px; padding:4px 0; margin:0; background:transparent; align-items:center; }
     & .overview-layout { padding-top:16px; margin-top:0; padding-bottom:0; }
     & .workspace-overview { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px; padding:0; }
@@ -392,7 +392,7 @@
     & .expense-list .expense-date-heading { margin:12px 0 0; }
     & .workspace-shortcuts .quick-actions { margin-bottom:0; }
   }
-  @media(min-width:640px) and (max-width:1099px) {
+  @media(min-width:640px) and (max-width:1023px) {
     & .workspace-overview .summary-grid { grid-template-columns:1.25fr 1fr 1fr; }
     & .summary-grid .month-expense-card { grid-column:auto; }
   }
@@ -420,5 +420,82 @@
   }
   @media (prefers-reduced-motion: reduce) {
     & .expense-save { transition: none; }
+  }
+}
+
+#root .paylet-workspace .dashboard-navigation {
+  gap: 4px;
+  flex: none;
+  & .compact-navigation { position: static; margin: 0; }
+  & .compact-navigation .mobile-actions { display: flex; align-items: center; gap: 4px; }
+  & .compact-navigation .mobile-menu { display: block; position: static; }
+  & :is(.theme-toggle, .mobile-menu > summary, .notification-center > summary) {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    color: var(--ink);
+    background: transparent;
+    box-shadow: none;
+    cursor: pointer;
+    list-style: none;
+  }
+  & :is(.mobile-menu, .notification-center) > summary::-webkit-details-marker { display: none; }
+  & .mobile-menu > summary > span { display: none; }
+  & :is(.theme-toggle:hover, summary:hover, details[open] > summary) { background: var(--inset); }
+  & :is(button, summary):focus-visible { outline: 2px solid var(--plot); outline-offset: 2px; }
+  & :is(.mobile-menu-panel, .notification-panel) {
+    position: absolute;
+    inset: calc(100% + 8px) 0 auto auto;
+    z-index: 60;
+    box-sizing: border-box;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 8px 24px #0002;
+    max-height: min(65dvh, 540px);
+    overflow-y: auto;
+  }
+  & .mobile-menu-panel { width: min(244px, calc(100vw - 32px)); padding: 6px; }
+  & .mobile-menu:not([open]) .mobile-menu-panel { display: none; }
+  & .mobile-menu-panel .header-actions { display: grid; gap: 2px; margin: 0; }
+  & .mobile-menu-panel .header-actions > button {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    gap: 10px;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 8px;
+    color: var(--ink);
+    background: transparent;
+  }
+  & .mobile-menu-panel .header-actions > button:hover { background: var(--inset); }
+  & .mobile-menu-panel .header-actions > button:last-child { margin-top: 6px; border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; }
+  & .notification-panel { width: min(360px, calc(100vw - 32px)); padding: 16px; }
+  & .notification-heading { margin-bottom: 8px; }
+  & .notification-heading > button { border: 0; background: transparent; }
+  & .notification-item { padding-block: 12px; }
+  & .notification-item:last-child { padding-bottom: 0; }
+  & .notification-item p { margin: 4px 0 8px; }
+}
+@media (max-width: 1023px) {
+  #root .paylet-workspace .home-page .workspace-rail nav button {
+    margin: 0;
+    min-width: 0;
+    box-shadow: none;
+  }
+  #root .paylet-workspace .home-page .workspace-rail nav button[aria-current="page"] svg {
+    box-sizing: content-box;
+    padding: 3px 10px;
+    margin-block: -3px;
+    border-radius: 8px;
+    background: var(--tint);
   }
 }

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Menu } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
 
-export default function MobileActions({ children, menu }: { children: ReactNode; menu?: ReactNode }) {
+export default function MobileActions({ children, menu, compact = false }: { children?: ReactNode; menu?: ReactNode; compact?: boolean }) {
   const detailsRef = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
@@ -27,8 +27,8 @@ export default function MobileActions({ children, menu }: { children: ReactNode;
   }, []);
 
   return (
-    <div className="app-navigation">
-      <div className="desktop-actions">{children}</div>
+    <div className={compact ? "app-navigation compact-navigation" : "app-navigation"}>
+      {!compact && <div className="desktop-actions">{children}</div>}
       <div className="mobile-actions">
         <ThemeToggle/>
         <details ref={detailsRef} className="mobile-menu">

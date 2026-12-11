@@ -12,7 +12,6 @@ import type { FormEvent } from "react";
 import { api } from "../lib/api";
 import type { User } from "../lib/api";
 import AiQuickAdd from "./AiQuickAdd";
-import ThemeToggle from "./ThemeToggle";
 import Profile from "./Profile";
 import People from "./People";
 import LoanSummary from "./LoanSummary";
@@ -598,11 +597,7 @@ function DashboardContent({ groupInvites,
 
                 <span className="workspace-top-title">{showLogs ? "Monthly logs" : "Overview"}</span>
                 {showLogs ? <PageNavigation onBack={() => setShowLogs(false)} disabled={disabled || Boolean(draft)}/> : <div className="dashboard-navigation"><NotificationCenter onPendingPayments={setPendingPayments} invites={groupInvites} disabled={disabled || Boolean(draft)} onOpen={(screen, groupId) => openScreen(screen, groupId ? { group: groupId } : {})}/>
-                <MobileActions menu={<div className="header-actions">{dashboardLinks}</div>}><div className="header-actions">
-                    <ThemeToggle />
-                    <button type="button" className="workspace-account" aria-label="My profile" onClick={() => setShowProfile(true)} disabled={disabled || Boolean(draft)}>{user.displayName.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase()}</button>
-                    {dashboardLinks}
-                </div></MobileActions></div>}
+                <MobileActions compact menu={<div className="header-actions" aria-label="More actions">{dashboardLinks}</div>} /></div>}
             </header>
 
             <section className={showLogs ? "dashboard-page" : "dashboard-page overview-layout"}>

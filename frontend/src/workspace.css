@@ -67,7 +67,7 @@
 :root:has(.paylet-workspace) .success-toast-track > span { background:var(--success-text); }
 :root:has(.paylet-workspace) .success-toast-error .success-toast-icon { color:var(--danger-text); }
 :root:has(.paylet-workspace) .success-toast-error .success-toast-track > span { background:var(--danger-text); }
-@media(min-width:1100px) {
+@media(min-width:1024px) {
   .paylet-workspace { padding-left:208px; }
   .workspace-rail { display:flex; flex-direction:column; position:fixed; inset:12px auto 12px 12px; width:188px; padding:18px 10px 8px; box-sizing:border-box; z-index:12; background:var(--panel); border:1px solid var(--line); border-radius:18px; overflow-y:auto; }
   .workspace-rail .brand { margin:4px 10px 28px; }
@@ -105,7 +105,7 @@
 .paylet-workspace .search-field input { padding-left:40px; }
 .paylet-workspace .quick-actions .action-symbol > i { color:inherit; }
 .paylet-workspace .workspace-account { display:none; }
-@media(min-width:1100px) {
+@media(min-width:1024px) {
   .paylet-workspace .home-page .app-header > .brand { display:none; }
   .workspace-top-title { display:block; font-size:1.1rem; font-weight:600; }
   .paylet-workspace .home-page .app-header { padding:14px 18px; border:1px solid var(--line); border-radius:14px; min-height:0; }
@@ -186,7 +186,7 @@
 :root[data-theme] .paylet-workspace :is(.lent-summary,.borrowed-summary) { background:var(--inset); color:var(--ink); border:0; box-shadow:none; }
 :root[data-theme] .paylet-workspace .loan-summary-card :is(p,dt,dd,strong,svg) { color:var(--ink); }
 :root[data-theme] .paylet-workspace :is(.dashboard-fab,.dashboard-add-expense)::after { animation:none; }
-@media(min-width:1100px) {
+@media(min-width:1024px) {
  .paylet-workspace { padding-left:0; }
  .paylet-workspace .workspace-rail { display:flex; position:static; width:auto; inset:auto; padding:0; margin:0; flex-direction:row; align-items:center; gap:clamp(12px,2vw,32px); background:transparent; border:0; overflow:visible; }
  .workspace-rail .brand { margin:0; }
