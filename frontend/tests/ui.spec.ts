@@ -1705,11 +1705,18 @@ test("spending chart reads the selected day and balances show outstanding amount
   await page.goto("/?view=dashboard&screen=logs&logMonth=2026-10");
   await page.goto("/?view=dashboard");
   await page.getByLabel("Month",{exact:true}).fill("2026-10");
-  const slider = page.getByRole("slider",{name:"Explore daily spending"});
-  await slider.focus();
-  await slider.press("Home");
-  for(let day=1;day<10;day++) await slider.press("ArrowRight");
-  await expect(slider).toHaveAttribute("aria-valuetext", /10 Oct, INR 250.00/);
+  await expect(page.locator(".week-bars li")).toHaveCount(7);
+  await expect(page.getByRole("button",{name:"Previous month"})).toHaveCount(0);
+  await page.setViewportSize({width:1440,height:900});
+  const transactions = await page.locator(".expense-list").boundingBox();
+  const groups = await page.locator(".recent-groups").boundingBox();
+  expect(Math.round(groups!.y - transactions!.y - transactions!.height)).toBe(16);
+  await page.screenshot({path:"test-results/overview-desktop.png",fullPage:true});
+  await page.setViewportSize({width:390,height:900});
+  const cards = [".dashboard-add-expense",".quick-entry",".expense-list",".loan-summary-section"];
+  const tops = await Promise.all(cards.map(async selector => (await page.locator(selector).boundingBox())!.y));
+  expect(tops).toEqual([...tops].sort((a,b) => a-b));
+  await page.screenshot({path:"test-results/overview-mobile.png",fullPage:true});
   await expect(page.locator(".balance-metric.outgoing")).toContainText("7.00");
   for(const width of [320,390,1440]) {
     await page.setViewportSize({width,height:900});
@@ -1774,7 +1781,7 @@ test("overview hands private Quick Add text to review without putting it in the 
   const writes = await mockApi(page);
   await page.goto("/?view=dashboard");
   await page.getByLabel("Describe an entry").fill("Paid 240 for lunch");
-  await page.locator(".quick-entry").getByRole("button", { name: "Continue" }).click();
+  await page.locator(".quick-entry").getByRole("button", { name: "Review entry" }).click();
   await expect(page.locator("#ai-text")).toHaveValue("Paid 240 for lunch");
   expect(page.url()).not.toContain("240");
   expect(writes).toHaveLength(0);

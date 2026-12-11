@@ -5,7 +5,7 @@ import MobileActions from "./MobileActions";
 import PageNavigation from "./PageNavigation";
 import BrandMark from "./BrandMark";
 import { useSuccessToast } from "../lib/successToast";
-import { dailyExpenseTotals, expenseDateInMonth, zeroExpenseTotal } from "../lib/dailyExpenseTotals";
+import { expenseDateInMonth, zeroExpenseTotal } from "../lib/dailyExpenseTotals";
 import { Fragment, useEffect, useState } from "react";
 import { currencyLabel } from "../lib/currencyLabel";
 import type { FormEvent } from "react";
@@ -23,7 +23,7 @@ import NotificationCenter from "./NotificationCenter";
 import ExpenseCategorySelect from "./ExpenseCategorySelect";
 import { WorkspaceInvitations, useGroupInvitations } from "../hooks/useGroupInvitations";
 import "./groups.css";
-import { MoreHorizontal, CopyPlus, ArrowUpLeft, BarChart3, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, CircleSlash, History, Pencil, Plus, ReceiptText, RefreshCw, Search, Sparkles, UserRound, Users, Wallet, Utensils, ShoppingBasket, Bus, ShoppingBag, House, HeartPulse, GraduationCap, Film, Zap } from "lucide-react";
+import { MoreHorizontal, CopyPlus, ArrowUpLeft, BarChart3, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, CircleSlash, History, Pencil, Plus, ReceiptText, RefreshCw, Search, Sparkles, UserRound, Users, ChevronDown, Utensils, ShoppingBasket, Bus, ShoppingBag, House, HeartPulse, GraduationCap, Film, Zap } from "lucide-react";
 import Modal from "./Modal";
 import InvitePaylet from "./InvitePaylet";
 import { openScreen, useScreen } from "../lib/navigation";
@@ -117,7 +117,6 @@ function DashboardContent({ groupInvites,
 }: Props & {groupInvites: ReturnType<typeof useGroupInvitations>}) {
     const notifySuccess = useSuccessToast();
     const today = todayIn(user.timezone);
-    const currentMonth = today.slice(0, 7);
     const [showAi, setShowAi] = useScreen("ai");
     const [showProfile, setShowProfile] = useScreen("profile");
     const [showLogs, setShowLogs] = useScreen("logs");
@@ -156,7 +155,6 @@ function DashboardContent({ groupInvites,
         window.history.replaceState(window.history.state, "", url);
     }, [showLogs, month]);
     const expenseDate = expenseDateInMonth(today, month);
-    const dayLabel = expenseDate === today ? "Today’s expenses" : `${new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${expenseDate}T00:00:00Z`))} expenses`;
 
     const [refresh, setRefresh] = useState(0);
     useEffect(() => {
@@ -241,7 +239,6 @@ function DashboardContent({ groupInvites,
     const ready =
         loaded?.month === month &&
         loaded.refresh === refresh && loaded.today === today;
-    const dayTotals = dailyExpenseTotals(loaded?.summary.expenses ?? [], expenseDate);
 
     const disabled = busy || logoutBusy;
     const visibleExpenses = (loaded?.summary.expenses ?? []).filter((expense) =>
@@ -468,6 +465,120 @@ function DashboardContent({ groupInvites,
                     </button>
     </>;
 
+    const transactions = ready && loaded && (
+                    <section className="expense-list">
+                        <div className="activity-heading">
+                            <h2>{showLogs ? "All expenses" : "Recent transactions"}</h2>
+                            {showLogs ? <span className="activity-count">{visibleExpenses.length} {visibleExpenses.length === 1 ? "transaction" : "transactions"}</span> :
+                                <button className="filter-toggle" type="button" aria-expanded={filtersOpen} aria-controls="transaction-filters" onClick={() => setFiltersOpen(!filtersOpen)}>
+                                    <Search size={16} /> Filters{(query.trim() || category || showVoided) && <span aria-label="active"> •</span>}
+                                </button>}
+                        </div>
+                        <div id="transaction-filters" hidden={!showLogs && !filtersOpen} className="activity-filters">
+                            <div className="search-field"><Search size={18} /><input aria-label="Search expenses" placeholder="Search expenses..." value={query} onChange={(event) => setQuery(event.target.value)} /></div>
+                            <select aria-label="Filter by category" value={category} onChange={(event) => setCategory(event.target.value)}><option value="">All categories</option>{Array.from(new Set(loaded.summary.expenses.map((expense) => expense.category))).sort().map((item) => <option key={item}>{item}</option>)}</select>
+                            <label className="people-checkbox"><input type="checkbox" checked={showVoided} onChange={(event) => setShowVoided(event.target.checked)} /> Show voided</label>
+                            {!showLogs && <button className="filter-toggle" type="button" onClick={() => { setQuery(""); setCategory(""); setShowVoided(false); }}>Reset</button>}
+                        </div>
+
+                        {loaded.summary.expenses.length === 0 && (
+                            <div className="empty-activity">
+                                <ReceiptText size={36} />
+                                <h3>No expenses recorded</h3>
+                                <p>
+                                    Add your first personal expense to get started.
+                                </p>
+                                <button className="button button-primary" disabled={disabled} onClick={beginAdd}><Plus size={18} /> Add expense</button>
+                            </div>
+                        )}
+
+                        {loaded.summary.expenses.length > 0 && visibleExpenses.length === 0 && <div className="empty-activity"><Search size={28} /><h3>No matching expenses</h3><button className="button button-outline" onClick={() => { setQuery(""); setCategory(""); setShowVoided(false); }}>Clear filters</button></div>}
+
+                        {displayedExpenses.map((expense, index) => (
+                            <Fragment key={expense.id}>
+                            {(index === 0 || displayedExpenses[index - 1].date !== expense.date) && <h3 className={showLogs ? "expense-date-heading" : "expense-date-heading overview-date"}><CalendarDays size={17} aria-hidden="true" /><time dateTime={expense.date}>{new Intl.DateTimeFormat("en-IN", { ...(showLogs ? {weekday: "short", year: "numeric"} as const : {}), day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${expense.date}T00:00:00Z`))}</time></h3>}
+                            <article
+                                className={`expense-row expense-tone-${expense.category === "Food" || expense.category === "Groceries" ? "food" : expense.category === "Travel" ? "travel" : "other"} ${expense.voidedAt ? "is-void" : ""
+                                    }`}
+                                key={expense.id}
+                            >
+                                <div className="transaction-detail">
+                                    <span className="transaction-icon expense-direction" aria-hidden="true"><ExpenseCategoryIcon category={expense.category} /><span className="expense-direction-badge"><ArrowUpLeft size={11} strokeWidth={2.5} /></span></span>
+                                    <div>
+                                    <h3>{expense.purpose}</h3>
+                                    {expense.source === "SHARED" && <span className="pg-tag">Shared · your portion</span>}
+
+                                    <p>
+                                        {expense.category}
+                                    </p>
+
+                                    {expense.voidedAt && (
+                                        <span className="void-label">
+                                            Voided · excluded from totals
+                                        </span>
+                                    )}
+                                    </div>
+                                </div>
+
+                                <div className="expense-row-right">
+                                    <strong>
+                                        {currencyLabel(expense.currency)} {expense.amount}
+                                    </strong>
+
+                                    <details className="ledger-actions"><summary aria-label={`Actions for ${expense.purpose}`} title="Expense actions"><MoreHorizontal size={18}/></summary><div className="expense-row-actions">
+                                        {!expense.voidedAt && expense.source !== "SHARED" && <button type="button" className="button button-outline" title="Add again" aria-label={`Add again: ${expense.purpose}`} disabled={disabled || Boolean(draft)} onClick={() => repeatExpense(expense)}><CopyPlus size={18} aria-hidden="true"/><span className="expense-action-label">Add again</span></button>}
+                                        {!expense.voidedAt && expense.source !== "SHARED" && (
+                                            <>
+                                                <button
+                                                    type="button"
+                                                    className="button button-blue"
+                                                    title="Edit"
+                                                    disabled={disabled}
+                                                    onClick={() => {
+                                                        setAddingCategory(false);
+                                                        setDraft({ ...expense });
+                                                        setEditing(true);
+                                                        setExpenseType("personal");
+                                                        setError("");
+                                                        setNotice("");
+
+                                                        window.scrollTo({
+                                                            top: 0,
+                                                            behavior: "auto",
+                                                        });
+                                                    }}
+                                                >
+                                                    <Pencil size={18} aria-hidden="true" /><span className="expense-action-label">Edit</span>
+                                                </button>
+
+                                                <button
+                                                    type="button"
+                                                    className="button button-danger"
+                                                    title="Void"
+                                                    disabled={disabled || Boolean(draft)}
+                                                    onClick={() =>
+                                                        setVoidTarget(expense)
+                                                    }
+                                                >
+                                                    <CircleSlash size={18} aria-hidden="true" /><span className="expense-action-label">Void</span>
+                                                </button>
+                                            </>
+                                        )}
+
+                                        {expense.source === "SHARED" ? (
+                                            <button type="button" className="button button-outline" title="View in Groups" disabled={disabled || Boolean(draft)} onClick={() => openScreen("groups", expense.groupId ? { group: expense.groupId } : {})}><Users size={18} aria-hidden="true" /><span className="expense-action-label">View in Groups</span></button>
+                                        ) : (
+                                            <button type="button" className="button button-outline" title="History" disabled={disabled} onClick={() => void openHistory(expense)}><History size={18} aria-hidden="true" /><span className="expense-action-label">History</span></button>
+                                        )}
+                                    </div></details>
+                                </div>
+                            </article>
+                            </Fragment>
+                        ))}
+                        {!showLogs && loaded.summary.expenses.length > 0 && <div className="expense-log-footer"><p className="profile-member">Showing {displayedExpenses.length} recent {displayedExpenses.length === 1 ? "entry" : "entries"}</p><button type="button" className="button button-purple" disabled={disabled || Boolean(draft)} onClick={() => openScreen("logs", { logMonth: month })}>View all transactions <ChevronRight size={18} aria-hidden="true" /></button></div>}
+                    </section>
+                );
+
     return (
         <main className={`signed-in-page home-page${showLogs ? " monthly-logs-page" : ""}`}>
             
@@ -482,7 +593,7 @@ function DashboardContent({ groupInvites,
                 {showLogs ? <PageNavigation onBack={() => setShowLogs(false)} disabled={disabled || Boolean(draft)}/> : <div className="dashboard-navigation"><NotificationCenter onPendingPayments={setPendingPayments} invites={groupInvites} disabled={disabled || Boolean(draft)} onOpen={(screen, groupId) => openScreen(screen, groupId ? { group: groupId } : {})}/>
                 <MobileActions menu={<div className="header-actions">{dashboardLinks}</div>}><div className="header-actions">
                     <ThemeToggle />
-                    <button type="button" className="workspace-account" aria-label="My profile" onClick={() => setShowProfile(true)} disabled={disabled || Boolean(draft)}><UserRound size={16}/>{user.displayName}</button>
+                    <button type="button" className="workspace-account" aria-label="My profile" onClick={() => setShowProfile(true)} disabled={disabled || Boolean(draft)}>{user.displayName.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase()}</button>
                     {dashboardLinks}
                 </div></MobileActions></div>}
             </header>
@@ -510,7 +621,15 @@ function DashboardContent({ groupInvites,
                 </div>
 
                 <label className="workspace-month-label" htmlFor="expense-month">Month</label>
-                <div className="month-toolbar">
+                {!showLogs ? <div className="month-toolbar overview-month">
+                    <label htmlFor="expense-month" className="month-picker">
+                        {new Intl.DateTimeFormat("en-GB", {month:"short", year:"numeric", timeZone:"UTC"}).format(new Date(month+"-01T00:00:00Z"))}
+                        <ChevronDown size={15}/>
+                        <input id="expense-month" aria-label="Month" type="month" min="1900-01" max="2199-12" value={month} disabled={disabled}
+                            onClick={event => { try { event.currentTarget.showPicker(); } catch { /* Native keyboard editing remains available. */ } }}
+                            onChange={event => { if (event.target.validity.valid && event.target.value) changeMonth(event.target.value); }}/>
+                    </label>
+                </div> : <div className="month-toolbar">
                     <button type="button" className="button button-outline icon-button" title="Previous month" aria-label="Previous month" disabled={disabled || month === "1900-01"} onClick={() => shiftMonth(-1)}><ChevronLeft size={20} /></button>
                     <div className="ledger-month-field">
                         <span aria-hidden="true" className="ledger-month-short">{new Intl.DateTimeFormat("en-IN", {month: "short", year: "numeric", timeZone: "UTC"}).format(new Date(month + "-01T00:00:00Z"))}</span>
@@ -545,11 +664,11 @@ function DashboardContent({ groupInvites,
                     >
                         <RefreshCw size={18} className={refreshing ? "refresh-spinner" : ""}/> <span className="refresh-label">{refreshing ? "Refreshing…" : "Refresh"}</span>
                     </button>
-                </div>
+                </div>}
 
                 {(error || logoutError) && !draft && !voidTarget && (
                     <p className="error-message" role="alert">
-                        {error || logoutError}
+                        {error || logoutError} {!showLogs && error && <button className="button button-outline" onClick={() => setRefresh(value => value + 1)}>Retry</button>}
                     </p>
                 )}
 
@@ -564,27 +683,25 @@ function DashboardContent({ groupInvites,
 
                 {!showLogs && ready && loaded && (
                     <div className="summary-grid">
-                        <article className="summary-card today-expense-card" aria-label={`Expenses on ${expenseDate}`}>
-                            <p><CalendarDays size={18} aria-hidden="true" /><span>{dayLabel}</span></p>
-                            {(dayTotals.length ? dayTotals : [zeroExpenseTotal(user.defaultCurrency)]).map(total => <strong className="expense-total" key={total.currency}>{currencyLabel(total.currency)} {total.amount}</strong>)}
-                        </article>
                         <article className="summary-card month-expense-card" aria-label={`Expenses in ${month}`}>
-                            <p><Wallet size={18} aria-hidden="true" /><span>{month === currentMonth ? "This month’s expenses" : "Month’s expenses"}</span></p>
+                            <p>Total expenses</p>
                             {(loaded.summary.totals.length ? loaded.summary.totals : [zeroExpenseTotal(user.defaultCurrency)]).map((total, index) => <strong className="expense-total" key={`${total.currency}:${index}`}>{currencyLabel(total.currency)} {total.amount}</strong>)}
+                            <small>{monthLabel}</small>
                         </article>
                         <div className="loan-metrics" ref={setMetricsHost}/>
                     </div>
                 )}
 
                 </section>
-                {!showLogs && <div className="overview-panels">
-                    <OverviewTools onAdd={beginAdd} ready={ready} onInvite={() => setShowInvite(true)} disabled={disabled} onStart={(task, text) => {
+                {showLogs ? transactions : <OverviewTools onAdd={beginAdd} ready={ready} onInvite={() => setShowInvite(true)} disabled={disabled} onStart={(task, text) => {
                         setAction(task);
                         setQuickText(text);
                         openScreen(task === "person" ? "people" : task === "group" ? "groups" : "ai");
-                    }}/>
-                    {ready && loaded && <DailySpending key={month} expenses={loaded.summary.expenses} month={month} day={expenseDate} currency={user.defaultCurrency}/>}
-                </div>}
+                    }}
+                        transactions={transactions}
+                        spending={ready && loaded && <DailySpending key={month} expenses={loaded.summary.expenses} month={month} day={expenseDate} currency={user.defaultCurrency}/>}
+                        lending={<LoanSummary pendingPayments={pendingPayments} metricsHost={metricsHost} defaultCurrency={user.defaultCurrency} refreshKey={refresh} onOpenPeople={() => setShowPeople(true)} />}
+                    />}
 
                 {draft && (
                     <Modal className="expense-drawer" title={editing ? "Edit expense" : "Add expense"} busy={disabled} onClose={() => { setDraft(null); setError(""); }}>
@@ -753,119 +870,7 @@ function DashboardContent({ groupInvites,
                     </Modal>
                 )}
 
-                {ready && loaded && (
-                    <section className="expense-list">
-                        <div className="activity-heading">
-                            <h2>{showLogs ? "All expenses" : "Recent transactions"}</h2>
-                            {showLogs ? <span className="activity-count">{visibleExpenses.length} {visibleExpenses.length === 1 ? "transaction" : "transactions"}</span> :
-                                <button className="filter-toggle" type="button" aria-expanded={filtersOpen} aria-controls="transaction-filters" onClick={() => setFiltersOpen(!filtersOpen)}>
-                                    <Search size={16} /> Filters{(query.trim() || category || showVoided) && <span aria-label="active"> •</span>}
-                                </button>}
-                        </div>
-                        <div id="transaction-filters" hidden={!showLogs && !filtersOpen} className="activity-filters">
-                            <div className="search-field"><Search size={18} /><input aria-label="Search expenses" placeholder="Search expenses..." value={query} onChange={(event) => setQuery(event.target.value)} /></div>
-                            <select aria-label="Filter by category" value={category} onChange={(event) => setCategory(event.target.value)}><option value="">All categories</option>{Array.from(new Set(loaded.summary.expenses.map((expense) => expense.category))).sort().map((item) => <option key={item}>{item}</option>)}</select>
-                            <label className="people-checkbox"><input type="checkbox" checked={showVoided} onChange={(event) => setShowVoided(event.target.checked)} /> Show voided</label>
-                            {!showLogs && <button className="filter-toggle" type="button" onClick={() => { setQuery(""); setCategory(""); setShowVoided(false); }}>Reset</button>}
-                        </div>
 
-                        {loaded.summary.expenses.length === 0 && (
-                            <div className="empty-activity">
-                                <ReceiptText size={36} />
-                                <h3>No expenses recorded</h3>
-                                <p>
-                                    Add your first personal expense to get started.
-                                </p>
-                                <button className="button button-primary" disabled={disabled} onClick={beginAdd}><Plus size={18} /> Add expense</button>
-                            </div>
-                        )}
-
-                        {loaded.summary.expenses.length > 0 && visibleExpenses.length === 0 && <div className="empty-activity"><Search size={28} /><h3>No matching expenses</h3><button className="button button-outline" onClick={() => { setQuery(""); setCategory(""); setShowVoided(false); }}>Clear filters</button></div>}
-
-                        {displayedExpenses.map((expense, index) => (
-                            <Fragment key={expense.id}>
-                            {(index === 0 || displayedExpenses[index - 1].date !== expense.date) && <h3 className={showLogs ? "expense-date-heading" : "expense-date-heading overview-date"}><CalendarDays size={17} aria-hidden="true" /><time dateTime={expense.date}>{new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${expense.date}T00:00:00Z`))}</time></h3>}
-                            <article
-                                className={`expense-row expense-tone-${expense.category === "Food" || expense.category === "Groceries" ? "food" : expense.category === "Travel" ? "travel" : "other"} ${expense.voidedAt ? "is-void" : ""
-                                    }`}
-                                key={expense.id}
-                            >
-                                <div className="transaction-detail">
-                                    <span className="transaction-icon expense-direction" aria-hidden="true"><ExpenseCategoryIcon category={expense.category} /><span className="expense-direction-badge"><ArrowUpLeft size={11} strokeWidth={2.5} /></span></span>
-                                    <div>
-                                    <h3>{expense.purpose}</h3>
-                                    {expense.source === "SHARED" && <span className="pg-tag">Shared · your portion</span>}
-
-                                    <p>
-                                        {expense.category}
-                                    </p>
-
-                                    {expense.voidedAt && (
-                                        <span className="void-label">
-                                            Voided · excluded from totals
-                                        </span>
-                                    )}
-                                    </div>
-                                </div>
-
-                                <div className="expense-row-right">
-                                    <strong>
-                                        {currencyLabel(expense.currency)} {expense.amount}
-                                    </strong>
-
-                                    <details className="ledger-actions"><summary aria-label={`Actions for ${expense.purpose}`} title="Expense actions"><MoreHorizontal size={18}/></summary><div className="expense-row-actions">
-                                        {!expense.voidedAt && expense.source !== "SHARED" && <button type="button" className="button button-outline" title="Add again" aria-label={`Add again: ${expense.purpose}`} disabled={disabled || Boolean(draft)} onClick={() => repeatExpense(expense)}><CopyPlus size={18} aria-hidden="true"/><span className="expense-action-label">Add again</span></button>}
-                                        {!expense.voidedAt && expense.source !== "SHARED" && (
-                                            <>
-                                                <button
-                                                    type="button"
-                                                    className="button button-blue"
-                                                    title="Edit"
-                                                    disabled={disabled}
-                                                    onClick={() => {
-                                                        setAddingCategory(false);
-                                                        setDraft({ ...expense });
-                                                        setEditing(true);
-                                                        setExpenseType("personal");
-                                                        setError("");
-                                                        setNotice("");
-
-                                                        window.scrollTo({
-                                                            top: 0,
-                                                            behavior: "auto",
-                                                        });
-                                                    }}
-                                                >
-                                                    <Pencil size={18} aria-hidden="true" /><span className="expense-action-label">Edit</span>
-                                                </button>
-
-                                                <button
-                                                    type="button"
-                                                    className="button button-danger"
-                                                    title="Void"
-                                                    disabled={disabled || Boolean(draft)}
-                                                    onClick={() =>
-                                                        setVoidTarget(expense)
-                                                    }
-                                                >
-                                                    <CircleSlash size={18} aria-hidden="true" /><span className="expense-action-label">Void</span>
-                                                </button>
-                                            </>
-                                        )}
-
-                                        {expense.source === "SHARED" ? (
-                                            <button type="button" className="button button-outline" title="View in Groups" disabled={disabled || Boolean(draft)} onClick={() => openScreen("groups", expense.groupId ? { group: expense.groupId } : {})}><Users size={18} aria-hidden="true" /><span className="expense-action-label">View in Groups</span></button>
-                                        ) : (
-                                            <button type="button" className="button button-outline" title="History" disabled={disabled} onClick={() => void openHistory(expense)}><History size={18} aria-hidden="true" /><span className="expense-action-label">History</span></button>
-                                        )}
-                                    </div></details>
-                                </div>
-                            </article>
-                            </Fragment>
-                        ))}
-                        {!showLogs && loaded.summary.expenses.length > 0 && <div className="expense-log-footer"><p className="profile-member">Showing {displayedExpenses.length} recent {displayedExpenses.length === 1 ? "entry" : "entries"}</p><button type="button" className="button button-purple" disabled={disabled || Boolean(draft)} onClick={() => openScreen("logs", { logMonth: month })}>View all transactions <ChevronRight size={18} aria-hidden="true" /></button></div>}
-                    </section>
-                )}
 
 
 
@@ -908,7 +913,7 @@ function DashboardContent({ groupInvites,
                     </div>
                     </Modal>
                 )}
-                {!showLogs && <LoanSummary pendingPayments={pendingPayments} metricsHost={metricsHost} defaultCurrency={user.defaultCurrency} refreshKey={refresh} onOpenPeople={() => setShowPeople(true)} />}
+
                 {showInvite && <InvitePaylet onClose={() => setShowInvite(false)} />}
                 {voidTarget && <Modal title="Void this expense?" busy={busy} onClose={() => { setVoidTarget(null); setError(""); }}>
                     <p><strong>{voidTarget.purpose}</strong> · {currencyLabel(voidTarget.currency)} {voidTarget.amount}</p>

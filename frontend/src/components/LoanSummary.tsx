@@ -90,11 +90,11 @@ export default function LoanSummary({
     <section className="loan-summary-section">
       {metricsHost && defaultCurrency && createPortal((["owedToYou", "youOwe"] as const).map((field) => {
         const incoming = field === "owedToYou";
-        const Icon = incoming ? ArrowDownLeft : ArrowUpRight;
         return <button className={"balance-metric " + (incoming ? "incoming" : "outgoing")} key={field} onClick={onOpenPeople}>
-          <p><Icon size={18}/><span>{incoming ? "They owe you" : "You owe"}</span></p>
+          <p><span>{incoming ? "You are owed" : "You owe"}</span></p>
           {!current || current.error ? <small>{current?.error ? "Unavailable" : "Loading…"}</small> :
             current.totals.length ? current.totals.map(t => <strong key={t.currency}>{currencyLabel(t.currency)} {t[field]}</strong>) : <strong>{currencyLabel(defaultCurrency)} {zeroExpenseTotal(defaultCurrency).amount}</strong>}
+          <small>Across all dates</small>
         </button>;
       }), metricsHost)}
       <div className="loan-summary-heading">
@@ -105,10 +105,10 @@ export default function LoanSummary({
               : "Lending & borrowing"}
           </h2>
 
-          {!metricsHost && <p>All recorded dates · Voided records excluded</p>}
+          {contactId && <p>All recorded dates · Voided records excluded</p>}
         </div>
 
-        {(!metricsHost || current?.error) && <button
+        {(contactId || current?.error) && <button
           type="button"
           className="button button-outline"
           disabled={!current}
@@ -143,17 +143,19 @@ export default function LoanSummary({
         </p>
       )}
 
-      {current && !current.error && current.totals.length === 0 && (
-        <div className="profile-panel">
+      {current && !current.error && current.totals.length === 0 && !current.recent?.length && (
+        contactId ? <div className="profile-panel">
           <h3>No active loan records</h3>
           <p className="profile-member">
             Total lent: 0 · Total borrowed: 0.
             Currency totals appear after you record a loan.
           </p>
-        </div>
+        </div> : <p className="profile-member">No lending or borrowing activity yet.</p>
       )}
 
-      {current && current.totals.length > 0 && (!metricsHost || !current.recent?.length) && <details className="loan-breakdown" open={!metricsHost || !current.recent?.length}>
+      {!contactId && current && current.totals.length > 0 && !current.recent?.length &&
+        <button className="button button-outline" onClick={onOpenPeople}>View balances in People</button>}
+      {current && current.totals.length > 0 && contactId && <details className="loan-breakdown" open={!metricsHost || !current.recent?.length}>
         <summary>Balance breakdown</summary>
         {current.totals.map((total) => (
         <article

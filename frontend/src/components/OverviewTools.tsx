@@ -1,10 +1,12 @@
-import { Camera, Plus, Sparkles, Users, UserPlus, ArrowLeftRight } from "lucide-react";
+import { Camera, Plus, Sparkles, Users, UserPlus, ArrowLeftRight, ChevronRight } from "lucide-react";
+import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { openScreen } from "../lib/navigation";
 
 type Group = { id: string; name: string; members: unknown[] };
 type Props = {
+  spending: ReactNode; transactions: ReactNode; lending: ReactNode;
   disabled: boolean;
   onAdd: () => void;
   onInvite: () => void;
@@ -12,7 +14,7 @@ type Props = {
   onStart: (task: "text" | "photo" | "group" | "person", text: string) => void;
 };
 
-export default function OverviewTools({ disabled, onStart, onAdd, onInvite, ready }: Props) {
+export default function OverviewTools({ disabled, onStart, onAdd, onInvite, ready, spending, transactions, lending }: Props) {
   const [text, setText] = useState("");
   const [groups, setGroups] = useState<Group[]>([]);
   const [settling, setSettling] = useState(false);
@@ -26,6 +28,19 @@ export default function OverviewTools({ disabled, onStart, onAdd, onInvite, read
   }, []);
 
   return <>
+    <div className="overview-column overview-primary">{spending}{transactions}
+    <section className="recent-groups">
+      <div className="tool-line"><h2>Recent groups</h2></div>
+      {failed && <p role="alert">Couldn’t load recent groups.</p>}
+      {groups.slice(0, 3).map(group =>
+        <button className="money-activity" disabled={disabled} key={group.id}
+          onClick={() => openScreen("groups", { group: group.id, groupSection: "Overview" })}>
+          <span aria-hidden="true" className="loan-initials"><Users size={17}/></span><span className="loan-person">{group.name}<small>{group.members.length} members</small></span><ChevronRight size={16}/>
+        </button>)}
+      {groups.length === 0 && !failed && <button className="button button-outline" disabled={disabled} onClick={onInvite}>Invite a friend</button>}
+    </section>
+    </div>
+    <div className="overview-column overview-secondary">
     <form className="quick-entry" onSubmit={event => {
       event.preventDefault();
       onStart("text", text.trim());
@@ -36,7 +51,7 @@ export default function OverviewTools({ disabled, onStart, onAdd, onInvite, read
           value={text} onChange={event => setText(event.target.value)} disabled={disabled}/>
         <button type="button" aria-label="Scan a receipt" disabled={disabled} onClick={() => onStart("photo", text)}><Camera size={18}/></button>
       </div>
-      <div className="tool-line"><small>Text or receipt</small><button className="button button-primary" disabled={disabled}>Continue</button></div>
+      <div className="tool-line"><small>Text or receipt</small><button className="button button-primary" disabled={disabled}>Review entry</button></div>
     </form>
     <section className="workspace-shortcuts">
       <h2>Quick actions</h2>
@@ -54,15 +69,7 @@ export default function OverviewTools({ disabled, onStart, onAdd, onInvite, read
         <button className="button button-outline" onClick={() => openScreen("people")}>Personal repayment</button>
       </div>}
     </section>
-    <section className="recent-groups">
-      <div className="tool-line"><h2>Recent groups</h2><button className="button button-outline" onClick={onInvite} disabled={disabled}>Invite a friend</button></div>
-      {failed && <p role="alert">Couldn’t load recent groups.</p>}
-      {groups.slice(0, 3).map(group =>
-        <button className="money-activity" disabled={disabled} key={group.id}
-          onClick={() => openScreen("groups", { group: group.id, groupSection: "Overview" })}>
-          <span>{group.name}</span><small>{group.members.length} members</small>
-        </button>)}
-      <button className="button button-outline" disabled={disabled} onClick={() => openScreen("groups")}>View groups</button>
-    </section>
+    {lending}
+    </div>
   </>;
 }

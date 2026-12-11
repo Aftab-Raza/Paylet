@@ -1,52 +1,34 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { dailyExpenseTotals, zeroExpenseTotal } from "../lib/dailyExpenseTotals";
 import { currencyLabel } from "../lib/currencyLabel";
 
 type Entry = { date: string; amount: string; currency: string; voidedAt: string | null };
-function amountsByDay(expenses: Entry[], currency: string, month: string) {
-  const [year, number] = month.split("-").map(Number);
-  const days = new Date(Date.UTC(year, number, 0)).getUTCDate();
-    const byDate = new Map<string, Entry[]>();
-    for (const entry of expenses) {
-      if (entry.currency !== currency || entry.voidedAt) continue;
-      const bucket = byDate.get(entry.date);
-      if (bucket) bucket.push(entry);
-      else byDate.set(entry.date, [entry]);
-    }
-    const zero = zeroExpenseTotal(currency).amount;
-    return Array.from({ length: days }, (_, index) => {
-      const date = month + "-" + String(index + 1).padStart(2, "0");
-      return dailyExpenseTotals(byDate.get(date) ?? [], date)[0]?.amount ?? zero;
-    });
-}
+type Props = { expenses: Entry[]; month: string; day: string; currency: string };
+const shortDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
-export default function DailySpending({ expenses, month, day, currency: preferred }: { expenses: Entry[]; month: string; day: string; currency: string }) {
+export default function DailySpending({ expenses, month, day, currency: preferred }: Props) {
   const [selection, select] = useState(preferred);
-  const [picked, pick] = useState<number | null>(null);
-  const currencies = [...new Set(expenses.filter(e => !e.voidedAt).map(e => e.currency))];
+  const currencies = [...new Set(expenses.filter(entry => !entry.voidedAt).map(entry => entry.currency))];
   const currency = currencies.includes(selection) ? selection : currencies[0] ?? preferred;
-  const [year, number] = month.split("-").map(Number);
-  const amounts = useMemo(
-    () => amountsByDay(expenses, currency, month),
-    [expenses, currency, month]
-  );
-  const days = amounts.length;
-  const peak = Math.max(1, ...amounts.map(Number));
-  const barWidth = 600 / days;
-  const y = (i: number) => 108 - Number(amounts[i]) / peak * 99;
-  const active = Math.min(picked ?? Number(day.slice(-2)) - 1, days - 1);
-  const date = new Date(Date.UTC(year, number - 1, active + 1));
-  const label = date.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
-  return <section className="daily-spend"><header><h2>Daily spending</h2>{currencies.length > 1 && <select aria-label="Daily spending currency" value={currency} onChange={e => select(e.target.value)}>{currencies.map(c => <option key={c}>{c}</option>)}</select>}</header>
-    <strong>{currencyLabel(currency)} {amounts[active]}</strong> <span>{label}</span>
-    <div className="daily-plot" onPointerMove={e => {const bounds = e.currentTarget.getBoundingClientRect(); pick(Math.max(0, Math.min(days-1, Math.round((e.clientX-bounds.left)/bounds.width*(days-1)))));}}>
-      <svg viewBox="0 0 600 115" preserveAspectRatio="none" aria-hidden="true">
-        {amounts.map((amount, index) => <rect key={index}
-          x={index * barWidth + 2} width={barWidth - 4} rx="3"
-          y={Number(amount) ? y(index) : 106} height={Number(amount) ? 108 - y(index) : 2}
-          fill={index === active ? "var(--plot)" : "var(--chart-muted)"} />)}
-      </svg>
-      <input type="range" min={0} max={days-1} value={active} onChange={e=>pick(Number(e.target.value))} aria-label="Explore daily spending" aria-valuetext={label + ", " + currency + " " + amounts[active]}/>
-    </div><footer><span>1</span><span>10</span><span>20</span><span>{days}</span></footer>
+  const end = Number(day.slice(-2));
+  const bars = Array.from({ length: Math.min(7, end) }, (_, index) => {
+    const iso = month + "-" + String(Math.max(1, end - 6) + index).padStart(2, "0");
+    const total = dailyExpenseTotals(expenses, iso).find(item => item.currency === currency);
+    const amount = total?.amount ?? zeroExpenseTotal(currency).amount;
+    return { iso, date: shortDate.format(new Date(iso)), amount, value: Number(amount) };
+  });
+  const peak = Math.max(1, ...bars.map(bar => bar.value));
+  return <section className="daily-spend">
+    <header><h2>Spending activity</h2>
+      {currencies.length > 1 && <select aria-label="Spending activity currency" value={currency} onChange={event => select(event.target.value)}>{currencies.map(code => <option key={code}>{code}</option>)}</select>}
+      <small className="week-range">{bars[0].iso === day ? bars[0].date : bars[0].date.split(" ")[0] + "–" + bars[bars.length - 1].date}</small>
+    </header>
+    <ul className="week-bars" aria-label={"Daily spending in " + currency}>
+      {bars.map(bar => <li key={bar.iso}>
+        <span className="week-value" title={currency + " " + bar.amount}>{currencyLabel(currency)}{bar.amount.replace(/\.0+$/, "")}</span>
+        <span className="week-bar" aria-hidden="true" style={{height: Math.max(2, 90 * bar.value / peak)}}/>
+        <time dateTime={bar.iso}>{bar.date}</time>
+      </li>)}
+    </ul>
   </section>;
 }
