@@ -51,7 +51,7 @@ export default function OverviewTools({ disabled, onStart, onAdd, onInvite, read
           value={text} onChange={event => setText(event.target.value)} disabled={disabled}/>
         <button type="button" aria-label="Scan a receipt" disabled={disabled} onClick={() => onStart("photo", text)}><Camera size={18}/></button>
       </div>
-      <div className="tool-line"><small>Text or receipt</small><button className="button button-primary" disabled={disabled}>Review entry</button></div>
+      <button type="submit" className="button button-primary quick-review" disabled={disabled}>Review entry</button>
     </form>
     <section className="workspace-shortcuts">
       <h2>Quick actions</h2>

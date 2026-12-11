@@ -143,6 +143,7 @@
   & .quick-entry, & .recent-groups { display: grid; gap: 16px; align-content: start; }
   & :is(.quick-entry,.recent-groups) h2 { margin: 0; }
   & .quick-entry svg, & .group-tools svg { color: var(--plot); vertical-align: middle; }
+  & .quick-entry .quick-review { justify-self: end; }
   & .quick-input { position: relative; }
   & .quick-input input { padding: 12px 48px 12px 14px; width: 100%; margin: 0; box-sizing: border-box; }
   & .quick-input button { position: absolute; right: 0; top: 0; width: 44px; height: 44px; background: transparent; border: 0; }
@@ -385,6 +386,7 @@
     & .workspace-overview > :is(.error-message,.google-success,.ledger-loading) { grid-column:1/-1; }
     & .summary-grid :is(.balance-metric,.summary-card) { padding:var(--card-inset); min-width:0; }
     & .overview-column > .quick-entry { align-content:start; }
+    & .quick-entry .quick-review { width:100%; }
     & .expense-list .activity-heading { margin:0 0 12px; }
     & .expense-list .activity-heading h2 { margin:0; }
     & .expense-list .expense-date-heading { margin:12px 0 0; }
