@@ -1,7 +1,11 @@
+import { useSaveFeedback } from "../hooks/useSaveFeedback";
+import { useConfirmation } from "../hooks/useConfirmation";
+import Modal from "./Modal";
+import { useContext } from "react";
+import { Workspace } from "../lib/workspace";
 import SectionPicker from "./SectionPicker";
 import { useHistoryParam } from "../lib/navigation";
 import PageNavigation from "./PageNavigation";
-import BrandMark from "./BrandMark";
 import { RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { currencyLabel } from "../lib/currencyLabel";
@@ -128,6 +132,7 @@ function positive(amount: string): boolean {
 }
 
 export default function LoanBook({ contactId, onBack }: Props) {
+  const {revision} = useContext(Workspace);
   const [refresh, setRefresh] = useState(0);
 
   const [loaded, setLoaded] = useState<{
@@ -140,11 +145,13 @@ export default function LoanBook({ contactId, onBack }: Props) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [history, setHistory] = useState<HistoryResult | null>(null);
   const [showDeleted, setShowDeleted] = useState(false);
+  const {ask,confirmation} = useConfirmation();
+  const {acknowledge, submitButton} = useSaveFeedback();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  const requestKey = `${contactId}:${refresh}`;
+  const requestKey = `${contactId}:${refresh}:${revision}`;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -276,6 +283,7 @@ export default function LoanBook({ contactId, onBack }: Props) {
         }),
       });
 
+      await acknowledge();
       setDraft(null);
       setHistory(null);
       setNotice("Entry saved. The person’s totals have been updated.");
@@ -292,9 +300,9 @@ export default function LoanBook({ contactId, onBack }: Props) {
   async function deleteEntry(entry: Entry) {
     if (!contact) return;
 
-    const confirmed = window.confirm(
+    const confirmed = await ask("Delete entry?",
       `Delete "${entry.purpose}" (${currencyLabel(entry.currency)} ${entry.amount})? ` +
-      "It will be removed from totals and retained in deletion history."
+      "It will be removed from totals and retained in deletion history.", "Delete entry"
     );
 
     if (!confirmed) return;
@@ -344,7 +352,7 @@ export default function LoanBook({ contactId, onBack }: Props) {
   async function toggleShare(entry: Entry) {
     if (!ledger?.contact.linkedUserId || busy) return;
     const shared = ledger.sharedEntryIds.includes(entry.id);
-    if (!shared && !window.confirm(`Share only this ${entry.kind === "REPAYMENT" ? "repayment" : "money entry"} with the connected user? They will see the amount, purpose, and date. Other entries stay private.`)) return;
+    if (!shared && !await ask("Share entry?",`Share only this ${entry.kind === "REPAYMENT" ? "repayment" : "money entry"} with the connected user? They will see the amount, purpose, and date. Other entries stay private.`,"Share entry")) return;
     setBusy(true); setError(""); setNotice("");
     try {
       await api(`/loans/${entry.id}/share`, { method: shared ? "DELETE" : "POST" });
@@ -360,18 +368,14 @@ export default function LoanBook({ contactId, onBack }: Props) {
   ) ?? [];
 
   return (
-    <main className="signed-in-page">
-      <header className="app-header"><span className="brand">
-          <BrandMark />
-          <span>Paylet.</span>
-        </span>
-        <PageNavigation onBack={onBack} disabled={busy} beforeNavigate={() => !draft || window.confirm("Leave without saving this entry?")}/>
-</header>
+    <main className="workarea signed-in-page">
+    {confirmation}
+      <PageNavigation onBack={onBack} disabled={busy} beforeNavigate={() => !draft || window.confirm("Leave without saving this entry?")}/>
 
       <section className="dashboard-page">
         <div className="dashboard-heading">
           <div>
-            <h1>{contact?.name ?? "Loading person…"}</h1>
+            <small>People · Private ledger</small><h1>{contact?.name ?? "Loading person…"}</h1>
             <p className="form-description">
               Repayments reduce this person’s total—not a particular loan.
             </p>
@@ -512,8 +516,8 @@ export default function LoanBook({ contactId, onBack }: Props) {
         )}
 
         {draft && (
-          <section className="profile-panel expense-editor">
-            <h2>{labelFor(draft.direction, draft.kind)}</h2>
+          <Modal title={labelFor(draft.direction,draft.kind)} busy={busy} onClose={()=>{setDraft(null);setError("")}}>
+            {error && <p role="alert">{error}</p>}
 
             <p className="profile-member">
               Check the details before saving. Saved entries cannot be edited.
@@ -588,12 +592,7 @@ export default function LoanBook({ contactId, onBack }: Props) {
                 )}
 
                 <div className="profile-actions">
-                  <button
-                    type="submit"
-                    className="button button-green"
-                  >
-                    {busy ? "Saving…" : "Save entry"}
-                  </button>
+                  {submitButton("Save entry", busy)}
 
                   <button
                     type="button"
@@ -605,7 +604,7 @@ export default function LoanBook({ contactId, onBack }: Props) {
                 </div>
               </fieldset>
             </form>
-          </section>
+          </Modal>
         )}
 
         {ready && (
@@ -692,8 +691,7 @@ export default function LoanBook({ contactId, onBack }: Props) {
         )}
 
         {history && (
-          <section className="profile-panel expense-history">
-            <h2>Entry history</h2>
+          <Modal title="Entry history" className="expense-history" onClose={()=>setHistory(null)}>
 
             <p>
               {history.entry.purpose} ·{" "}
@@ -756,7 +754,7 @@ export default function LoanBook({ contactId, onBack }: Props) {
             >
               Close history
             </button>
-          </section>
+          </Modal>
         )}
       </section>
     </main>

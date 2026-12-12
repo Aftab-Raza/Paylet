@@ -5,7 +5,6 @@ import { currencyLabel } from "../lib/currencyLabel";
 import { useSuccessToast } from "../lib/successToast";
 import AlphabetAvatar from "./AlphabetAvatar";
 import Modal from "./Modal";
-import "./shared-payments.css";
 
 type Entry = { id: string; owner: { displayName: string }; direction: string; kind: string; amount: string; currency: string; purpose: string; date: string; paymentStatus?: string | null };
 type Request = { id: string; version: number; name: string; purpose: string; amount: string; currency: string; date: string };

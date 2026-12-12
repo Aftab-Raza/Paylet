@@ -1,15 +1,16 @@
+import { useSaveFeedback } from "../hooks/useSaveFeedback";
+import { useConfirmation } from "../hooks/useConfirmation";
+import InvitePaylet from "./InvitePaylet";
 import PageNavigation from "./PageNavigation";
-import BrandMark from "./BrandMark";
 import { useSuccessToast } from "../lib/successToast";
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
-import { Camera, LogOut, Pencil } from "lucide-react";
+import { Camera, LogOut, Pencil, Link, Bell, Share2 } from "lucide-react";
 import { currencyLabel } from "../lib/currencyLabel";
 import { api } from "../lib/api";
 import type { User } from "../lib/api";
 import GoogleAuth from "./GoogleAuth";
 import Modal from "./Modal";
-import "./profile-refresh.css";
 
 type ProfileUser = User & {
   createdAt: string;
@@ -27,11 +28,15 @@ function makeDraft(user: ProfileUser): Draft {
 
 export default function Profile({ onBack, onUserChange, onLogout, logoutBusy, logoutError }: Props) {
   const notifySuccess = useSuccessToast();
+  const [google,setGoogle] = useState(false);
+  const [invite,setInvite] = useState(false);
   const [profile, setProfile] = useState<ProfileUser | null>(null);
   const [options, setOptions] = useState<ProfileOptions | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [editing, setEditing] = useState(false);
   const [loading, setLoading] = useState(true);
+  const {ask,confirmation} = useConfirmation();
+  const {acknowledge, submitButton} = useSaveFeedback();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
@@ -69,6 +74,7 @@ export default function Profile({ onBack, onUserChange, onLogout, logoutBusy, lo
     setBusy(true); setError("");
     try {
       const result = await api<{ user: ProfileUser }>("/profile", { method: "PATCH", body: JSON.stringify(draft) });
+      await acknowledge();
       acceptUser(result.user); setDraft(makeDraft(result.user)); setEditing(false);
       notifySuccess("Profile saved.", { position: "top-right" });
     } catch (err) { setError(err instanceof Error ? err.message : "Unable to save."); }
@@ -98,28 +104,35 @@ export default function Profile({ onBack, onUserChange, onLogout, logoutBusy, lo
     finally { setBusy(false); }
   }
 
-  return <main className="signed-in-page profile-screen">
-    <header className="app-header profile-header">
-      <a className="brand" href="/"><BrandMark /><span>Paylet.</span></a><PageNavigation onBack={onBack} disabled={disabled}/></header>
+  return <main className="workarea signed-in-page profile-screen">
+    {confirmation}
+    <PageNavigation onBack={onBack} disabled={disabled}/>
     <section className="profile-page">
-      <div className="dashboard-heading"><h1>My profile</h1><button type="button" className="button button-outline" disabled={disabled} onClick={() => void onLogout()}><LogOut size={18}/>{logoutBusy ? "Logging out…" : "Log out"}</button></div>
-      <p className="form-description">Manage how you appear and personalize your preferences.</p>
+      <div className="dashboard-heading"><div><small>Account</small><h1>My profile</h1></div><button type="button" className="button button-outline" disabled={disabled} onClick={() => void onLogout()}><LogOut size={18}/>{logoutBusy ? "Logging out…" : "Log out"}</button></div>
+      {invite && <InvitePaylet onClose={()=>setInvite(false)}/>}
       {loading && <p role="status">Loading your profile…</p>}
       {(logoutError || (error && !editing && !photo)) && <p className="error-message" role="alert">{logoutError || error}</p>}
       {!loading && !profile && <button className="button button-blue" onClick={() => window.location.reload()}>Reload profile</button>}
-      {profile && draft && options && <div className="profile-grid">
+      {profile && draft && options && <div className="profile-content">
         <aside className="profile-panel profile-identity-card">
           <div className="profile-avatar-shell">
             <div className="avatar-preview">{profile.avatarUrl ? <img src={profile.avatarUrl} alt={profile.displayName + "'s profile"} referrerPolicy="no-referrer" /> : <span aria-hidden="true">{profile.displayName.charAt(0).toUpperCase()}</span>}</div>
             <button type="button" className="profile-camera" aria-label="Change profile photo" title="Change profile photo" disabled={disabled} onClick={() => fileInput.current?.click()}><Camera size={19} aria-hidden="true" /></button>
           </div>
           <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" aria-label="Profile photo file" hidden disabled={disabled} onChange={choosePhoto} />
-          <h2>{profile.displayName}</h2><p className="profile-handle">@{profile.username}</p>
-          <p className="profile-member">Member since {new Date(profile.createdAt).toLocaleDateString("en", { month: "long", year: "numeric", timeZone: profile.timezone })}</p>
-          <button type="button" className="button button-primary" disabled={disabled} onClick={() => { setError(""); setDraft(makeDraft(profile)); setEditing(true); }}><Pencil size={17} /> Edit profile</button>
-          {profile.avatarUrl && <button type="button" className="profile-photo-remove" disabled={disabled} onClick={() => { if (window.confirm("Remove your profile photo?")) void updatePhoto(true); }}>Remove photo</button>}
-          <div className="connection-card"><h3>Google connection</h3>{profile.googleConnected ? <p className="connected-label">✓ Google connected</p> : profile.hasPassword ? <GoogleAuth link disabled={disabled} /> : <p>Google is not connected.</p>}</div>
+          <div><h2>{profile.displayName}</h2><p className="profile-handle">@{profile.username}</p>
+          <p className="profile-member">Member since {new Date(profile.createdAt).toLocaleDateString("en", { month: "long", year: "numeric", timeZone: profile.timezone })}</p><p>{profile.email} · {profile.defaultCurrency} · {profile.timezone}</p></div>
+
+          {profile.avatarUrl && <button type="button" className="profile-photo-remove" disabled={disabled} onClick={async () => { if (await ask("Remove profile photo?", "Your initials will appear in place of the photo.", "Remove photo")) void updatePhoto(true); }}>Remove photo</button>}
         </aside>
+        <div className="tilegroup">
+          <button className="tasktile" aria-label="Edit profile" disabled={disabled} onClick={()=>{setError("");setDraft(makeDraft(profile));setEditing(true)}}><span className="sym"><Pencil size={18}/></span><b>Account settings</b><small>Profile and preferences</small></button>
+          <button className="tasktile" onClick={()=>document.querySelector<HTMLElement>(".notification-center summary")?.click()}><span className="sym"><Bell size={18}/></span><b>Notifications</b><small>Requests and invitations</small></button>
+          <button className="tasktile" disabled={disabled} onClick={()=>fileInput.current?.click()}><span className="sym"><Camera size={18}/></span><b>Profile photo</b><small>Choose and preview</small></button>
+          <button className="tasktile" onClick={()=>setGoogle(true)}><span className="sym"><Link size={18}/></span><b>Google connection</b><small>Manage sign-in</small></button>
+          <button className="tasktile" onClick={()=>setInvite(true)}><span className="sym"><Share2 size={18}/></span><b>Invite to Paylet</b><small>Share your invitation link</small></button>
+        </div>
+        {google && <Modal title="Google connection" onClose={()=>setGoogle(false)}>{profile.googleConnected ? <p className="connected-label">✓ Google connected</p> : profile.hasPassword ? <GoogleAuth link disabled={disabled}/> : <p>Google is not connected.</p>}</Modal>}
         <section className="profile-panel profile-details-card"><h2>Profile details</h2>
           <dl className="profile-details">
             <div><dt>Display name</dt><dd>{profile.displayName}</dd></div>
@@ -245,12 +258,7 @@ export default function Profile({ onBack, onUserChange, onLogout, logoutBusy, lo
                   </small>
 
                   <div className="profile-actions">
-                    <button
-                      className="button button-green"
-                      type="submit"
-                    >
-                      {busy ? "Please wait…" : "Save changes"}
-                    </button>
+                    {submitButton("Save changes", busy)}
 
                     <button
                       className="button button-outline"

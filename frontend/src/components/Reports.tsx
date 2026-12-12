@@ -1,9 +1,11 @@
 import PageNavigation from "./PageNavigation";
-import BrandMark from "./BrandMark";
+import MonthPicker from "./MonthPicker";
+import { useContext } from "react";
+import { Workspace } from "../lib/workspace";
 import { useEffect, useState } from "react";
-import { currencyLabel } from "../lib/currencyLabel";
+import { displayMoney, currencyLabel } from "../lib/currencyLabel";
 import { api } from "../lib/api";
-import { Download, Printer, RefreshCw } from "lucide-react";
+import { Download, Printer, RefreshCw, Check, Wallet, ReceiptText, CircleDollarSign } from "lucide-react";
 
 type Report = {
   month: string;
@@ -89,18 +91,29 @@ export default function Reports({ timezone, onBack }: Props) {
     error: string;
   } | null>(null);
 
-  const requestKey = `${month}:${refresh}`;
+  const {revision} = useContext(Workspace);
+  const [feedback, setFeedback] = useState("");
+  const requestKey = `${month}:${refresh}:${revision}`;
+  const manual = refresh > 0;
 
   useEffect(() => {
     const controller = new AbortController();
 
+    let timer: number;
+    const started = performance.now();
     api<Report>(
       `/reports/monthly?month=${encodeURIComponent(month)}`,
       { signal: controller.signal }
     )
-      .then((report) => {
+      .then(async (report) => {
+        if (manual && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          await new Promise(resolve=>setTimeout(resolve,Math.max(0,650-(performance.now()-started))));
+        }
         if (controller.signal.aborted) return;
-
+        if (manual) {
+          setFeedback(requestKey);
+          timer = window.setTimeout(()=>setFeedback(""),1200);
+        }
         setResult({
           key: requestKey,
           report,
@@ -119,8 +132,8 @@ export default function Reports({ timezone, onBack }: Props) {
         });
       });
 
-    return () => controller.abort();
-  }, [month, requestKey]);
+    return () => {controller.abort();clearTimeout(timer)};
+  }, [month, requestKey, manual]);
 
   const current = result?.key === requestKey ? result : null;
   const report = current?.report;
@@ -162,65 +175,22 @@ export default function Reports({ timezone, onBack }: Props) {
   }
 
   return (
-    <main className="signed-in-page report-page">
-      <header className="app-header report-controls"><span className="brand">
-          <BrandMark />
-          <span>Paylet.</span>
-        </span>
-        <PageNavigation onBack={onBack}/>
-</header>
-
+    <main className="workarea signed-in-page report-page">
+      <PageNavigation onBack={onBack}/>
       <section className="dashboard-page">
-        <h1>Monthly expense report</h1>
-
-        <div className="report-toolbar report-controls">
-          <div className="report-month-field">
-            <label htmlFor="report-month">Month</label>
-            <input
-              id="report-month"
-              type="month"
-              min="1900-01"
-              max="2199-12"
-              value={month}
-              onChange={(event) => {
-                if (event.target.value) {
-                  setMonth(event.target.value);
-                }
-              }}
-            />
+        <div className="pageheading"><div><small>Reports</small><h1>Monthly report</h1></div>
+          <div className="actions report-controls">
+            <button className="btn" disabled={!report?.count} onClick={downloadCsv}><Download size={18}/>Export CSV</button>
+            <button className="btn" disabled={!report} onClick={()=>window.print()}><Printer size={18}/>Print / PDF</button>
           </div>
-
-          <button
-            type="button"
-            className="button button-outline refresh-button"
-            disabled={loading}
-            aria-label={loading ? "Refreshing report" : "Refresh report"}
-            title={loading ? "Refreshing report" : "Refresh report"}
-            aria-busy={loading}
-            onClick={() => setRefresh((value) => value + 1)}
-          >
-            <RefreshCw size={18} aria-hidden="true" className={loading ? "refresh-spinner" : undefined} />
-          </button>
-
-          <button
-            type="button"
-            className="button button-blue"
-            disabled={!report || report.count === 0}
-            onClick={downloadCsv}
-          >
-            <Download size={18} /> Download CSV
-          </button>
-
-          <button
-            type="button"
-            className="button button-green"
-            disabled={!report}
-            onClick={() => window.print()}
-          >
-            <Printer size={18} /> Print / Save PDF
+        </div>
+        <div className="actions report-controls">
+          <MonthPicker month={month} id="report-month" label="Report month" onChange={m=>{setMonth(m);setRefresh(v=>v+1)}}/>
+          <button className="btn refresh-report" disabled={loading} aria-busy={loading?true:feedback===requestKey?false:undefined}
+            aria-live="polite" onClick={()=>setRefresh(v=>v+1)}>
+            {loading?<><RefreshCw size={17}/>Refreshing</>:feedback===requestKey?<><Check size={17}/>Updated</>:<><RefreshCw size={17}/>{current?.error?"Retry":"Refresh"}</>}
           </button>
         </div>
-
         {!current && <p role="status">Preparing report…</p>}
 
         {current?.error && (
@@ -231,15 +201,6 @@ export default function Reports({ timezone, onBack }: Props) {
 
         {report && (
           <>
-            <div className="report-description">
-              <h2>{monthLabel(report.month)}</h2>
-              <p>{report.name} · {report.count} active expenses</p>
-              <p>
-                Personal expenses only. Deleted/voided expenses,
-                lending, borrowing, and repayments are excluded.
-              </p>
-            </div>
-
             {report.count === 0 && (
               <section className="profile-panel">
                 <h2>No expenses for this month</h2>
@@ -247,19 +208,13 @@ export default function Reports({ timezone, onBack }: Props) {
               </section>
             )}
 
-            <div className="summary-grid">
-              {report.currencies.map((group) => (
-                <article
-                  className="summary-card"
-                  key={`${group.currency}:${group.minorUnit}`}
-                >
-                  <p>Total spending · {currencyLabel(group.currency)}</p>
-                  <strong>{group.total}</strong>
-                  <small>{group.count} expenses</small>
-                </article>
-              ))}
+            <div className="trio block">
+              {report.currencies.map(g=><article className="metric" key={g.currency}><div className="between"><small>Total spent · {g.currency}</small><Wallet size={18}/></div><strong>{displayMoney(g.currency,g.total)}</strong></article>)}
+              <article className="metric"><div className="between"><small>Entries</small><ReceiptText size={18}/></div><strong>{report.count}</strong></article>
+              <article className="metric"><div className="between"><small>Currencies</small><CircleDollarSign size={18}/></div><strong>{report.currencies.length}</strong></article>
             </div>
-
+            <div className="pair block">
+            <div className="stack">
             {report.currencies.map((group) => (
               <section
                 className="profile-panel report-section"
@@ -299,8 +254,9 @@ export default function Reports({ timezone, onBack }: Props) {
               </section>
             ))}
 
+            </div>
             {report.count > 0 && (
-              <section className="profile-panel report-section">
+              <section className="profile-panel report-section report-detail">
                 <h2>Expense details</h2>
 
                 <div className="report-table-wrap">
@@ -310,7 +266,6 @@ export default function Reports({ timezone, onBack }: Props) {
                         <th scope="col">Date</th>
                         <th scope="col">Purpose</th>
                         <th scope="col">Category</th>
-                        <th scope="col">Currency</th>
                         <th scope="col">Amount</th>
                       </tr>
                     </thead>
@@ -321,8 +276,7 @@ export default function Reports({ timezone, onBack }: Props) {
                           <td>{dateLabel(expense.date)}</td>
                           <td>{expense.purpose}</td>
                           <td>{expense.category}</td>
-                          <td>{currencyLabel(expense.currency)}</td>
-                          <td>{expense.amount}</td>
+                          <td>{displayMoney(expense.currency,expense.amount)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -330,6 +284,16 @@ export default function Reports({ timezone, onBack }: Props) {
                 </div>
               </section>
             )}
+            </div>
+            <div className="report-description">
+              <h2>{monthLabel(report.month)}</h2>
+              <p>{report.name} · {report.count} active expenses</p>
+              <p>
+                Personal expenses only. Deleted/voided expenses,
+                lending, borrowing, and repayments are excluded.
+              </p>
+            </div>
+
           </>
         )}
       </section>

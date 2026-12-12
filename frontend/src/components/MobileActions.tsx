@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { Menu } from "lucide-react";
-import ThemeToggle from "./ThemeToggle";
 
 export default function MobileActions({ children, menu, compact = false }: { children?: ReactNode; menu?: ReactNode; compact?: boolean }) {
   const detailsRef = useRef<HTMLDetailsElement>(null);
@@ -30,7 +29,7 @@ export default function MobileActions({ children, menu, compact = false }: { chi
     <div className={compact ? "app-navigation compact-navigation" : "app-navigation"}>
       {!compact && <div className="desktop-actions">{children}</div>}
       <div className="mobile-actions">
-        <ThemeToggle/>
+
         <details ref={detailsRef} className="mobile-menu">
           <summary aria-label="Menu"><Menu size={18} aria-hidden="true"/><span>Menu</span></summary>
           <div className="mobile-menu-panel" onClick={(event) => {

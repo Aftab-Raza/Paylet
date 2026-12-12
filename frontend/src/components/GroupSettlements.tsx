@@ -1,3 +1,6 @@
+import { useSaveFeedback } from "../hooks/useSaveFeedback";
+import { useConfirmation } from "../hooks/useConfirmation";
+import Modal from "./Modal";
 import { useEffect, useState } from "react";
 import { currencyLabel } from "../lib/currencyLabel";
 import type { FormEvent } from "react";
@@ -25,6 +28,8 @@ export default function GroupSettlements({ groupId, viewerId, timezone, refreshK
   const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const {ask,confirmation} = useConfirmation();
+  const {acknowledge, submitButton} = useSaveFeedback();
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [history, setHistory] = useState<History[] | null>(null);
@@ -49,6 +54,7 @@ export default function GroupSettlements({ groupId, viewerId, timezone, refreshK
     setBusy(true); setError(""); setNotice("");
     try {
       await api(`/groups/${groupId}/settlements`, { method: "POST", body: JSON.stringify(draft) });
+      await acknowledge();
       setDraft(null); setNotice("Repayment requested. Totals change only after the other person confirms."); changed();
     } catch (err) { setError(message(err)); } finally { setBusy(false); }
   }
@@ -59,7 +65,8 @@ export default function GroupSettlements({ groupId, viewerId, timezone, refreshK
       REQUEST_REVERSAL: "Ask the other person to reverse this repayment record?",
       CANCEL: "Delete this pending request? It will stay in history as cancelled.",
     };
-    if (prompts[action] && !window.confirm(prompts[action])) return;
+    const label = ({CONFIRM:"payment",CONFIRM_REVERSAL:"reversal",REQUEST_REVERSAL:"reversal request",CANCEL:"cancellation"} as Record<string,string>)[action];
+    if (prompts[action] && !await ask("Confirm "+label+"?", prompts[action], action==="CONFIRM_REVERSAL"?"Reverse payment":"Confirm")) return;
     setBusy(true); setError(""); setNotice("");
     try {
       await api(`/groups/${groupId}/settlements/${payment.id}/action`, { method: "POST", body: JSON.stringify({ action, version: payment.version }) });
@@ -75,17 +82,19 @@ export default function GroupSettlements({ groupId, viewerId, timezone, refreshK
     return <button type="button" className={`button ${color}`} disabled={busy || !!draft} onClick={() => void act(p, action)}>{label}</button>;
   }
   return <section className="pg-settlements pg-stack">
+    {confirmation}
     <div className="pg-between"><div><span className="pg-kicker">SETTLE UP</span><h2>Repayments</h2></div><button className="button button-outline" disabled={busy} onClick={() => setRevision((n) => n + 1)}>Refresh repayments</button></div>
     <p className="pg-muted">Record payments already made outside Paylet. This app does not transfer money. Each currency and person-to-person amount stays separate.</p>
     {loadError && <p className="pg-error" role="alert">{loadError}</p>}{error && <p className="pg-error" role="alert">{error}</p>}{notice && <p className="pg-success" role="status">{notice}</p>}
     {!data && !loadError && <p role="status">Loading repayments…</p>}
     {data && <div className="pg-stack"><h3>Who owes whom</h3>{data.debts.length === 0 ? <p className="pg-success">No outstanding person-to-person amounts in this group.</p> : data.debts.map((d) => <div className="pg-row" key={key(d)}><div className="pg-grow"><strong>{d.fromUser.displayName} owes {d.toUser.displayName}</strong><p>{currencyLabel(d.currency)} {d.amount}{(!d.fromUser.id || !d.toUser.id) && " · Repayment confirmation available after they connect"}</p></div>{!!d.fromUser.id && !!d.toUser.id && (d.fromUser.id === viewerId || d.toUser.id === viewerId) && <button className="button button-green" disabled={busy || !!draft} onClick={() => begin(d)}>Record repayment</button>}</div>)}</div>}
-    {draft && <form className="pg-stack pg-bill-form" onSubmit={save}><h3>Record a repayment</h3><fieldset className="pg-stack" disabled={busy}>
+    {draft && <Modal title="Record a repayment" busy={busy} onClose={()=>{setDraft(null);setError("")}}>
+    {error && <p role="alert">{error}</p>}<form className="pg-stack pg-bill-form" onSubmit={save}><fieldset className="pg-stack" disabled={busy}>
       <label className="pg-stack">Who paid whom?<select value={key(draft)} onChange={(event) => { const debt = ownDebts.find((d) => key(d) === event.target.value); if (debt) setDraft({ ...draft, fromMemberId: debt.fromMemberId, toMemberId: debt.toMemberId, currency: debt.currency, amount: debt.amount }); }}>{!ownDebts.some((d) => key(d) === key(draft)) && <option value={key(draft)}>Amount changed — cancel and refresh</option>}{ownDebts.map((d) => <option key={key(d)} value={key(d)}>{d.fromUser.displayName} → {d.toUser.displayName} · {currencyLabel(d.currency)} {d.amount} remaining</option>)}</select></label>
       <div className="pg-columns"><label className="pg-stack">Amount ({currencyLabel(draft.currency)})<input inputMode="decimal" required value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value })}/></label><label className="pg-stack">Payment date<input type="date" required min="1900-01-01" max="2199-12-31" value={draft.paidOn} onChange={(e) => setDraft({ ...draft, paidOn: e.target.value })}/></label></div>
       <label className="pg-stack">Note (optional)<input maxLength={300} value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} placeholder="Cash, bank transfer…"/></label>
-      <p className="pg-muted">The other person must confirm. Saved payment details cannot be edited.</p><div className="pg-actions"><button className="button button-green" disabled={!ownDebts.some((d) => key(d) === key(draft))}>{busy ? "Saving…" : "Send for confirmation"}</button><button type="button" className="button button-outline" onClick={() => setDraft(null)}>Cancel</button></div>
-    </fieldset></form>}
+      <p className="pg-muted">The other person must confirm. Saved payment details cannot be edited.</p><div className="pg-actions">{submitButton("Send for confirmation", busy, !ownDebts.some(d=>key(d)===key(draft)))}<button type="button" className="button button-outline" onClick={() => setDraft(null)}>Cancel</button></div>
+    </fieldset></form></Modal>}
     <h3>Repayment activity</h3>
     {data?.settlements.length === 0 && <p className="pg-muted">No repayments recorded yet.</p>}
     {data?.settlements.map((p) => {
@@ -102,6 +111,6 @@ export default function GroupSettlements({ groupId, viewerId, timezone, refreshK
         <button type="button" className="button button-outline" disabled={busy} onClick={() => void openHistory(p)}>History</button>
       </div></article>;
     })}
-    {history && <section className="pg-bill pg-stack"><div className="pg-between"><h3>Repayment history</h3><button type="button" className="button button-outline" onClick={() => setHistory(null)}>Close</button></div>{history.map((h) => <div key={h.id}><strong>{h.action.replaceAll("_", " ")} · {h.actor.displayName}</strong><p>{new Date(h.createdAt).toLocaleString()}</p><p>{h.snapshot.fromUser.displayName} → {h.snapshot.toUser.displayName}: {currencyLabel(h.snapshot.currency)} {h.snapshot.amount}</p><p>Payment date: {h.snapshot.paidOn} · Status: {h.snapshot.status}</p>{h.snapshot.note && <p>{h.snapshot.note}</p>}</div>)}</section>}
+    {history && <Modal title="Repayment history" onClose={()=>setHistory(null)}><div className="pg-stack">{history.map((h) => <div key={h.id}><strong>{h.action.replaceAll("_", " ")} · {h.actor.displayName}</strong><p>{new Date(h.createdAt).toLocaleString()}</p><p>{h.snapshot.fromUser.displayName} → {h.snapshot.toUser.displayName}: {currencyLabel(h.snapshot.currency)} {h.snapshot.amount}</p><p>Payment date: {h.snapshot.paidOn} · Status: {h.snapshot.status}</p>{h.snapshot.note && <p>{h.snapshot.note}</p>}</div>)}</div></Modal>}
   </section>;
 }

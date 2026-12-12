@@ -1,12 +1,10 @@
+import { useSaveFeedback } from "../hooks/useSaveFeedback";
 import PageNavigation from "./PageNavigation";
 import { useSuccessToast } from "../lib/successToast";
-import BrandMark from "./BrandMark";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { api } from "../lib/api";
 import type { useGroupInvitations } from "../hooks/useGroupInvitations";
-import "./groups.css";
-import "./groups-refresh.css";
 import GroupSettlements from "./GroupSettlements";
 import GroupBills from "./GroupBills";
 import type { GroupBalance } from "./GroupBills";
@@ -15,7 +13,7 @@ import SettlementNotifications from "./SettlementNotifications";
 import { ChevronLeft, ChevronRight, LayoutGrid, List, ChevronDown, Users, UserPlus, Mail, Plus, RefreshCw, Send } from "lucide-react";
 import Modal from "./Modal";
 import SectionPicker from "./SectionPicker";
-import { useHistoryParam } from "../lib/navigation";
+import { expandFrom, useHistoryParam } from "../lib/navigation";
 
 type Person = { id: string; username: string; displayName: string; avatarUrl?: string | null };
 type Group = { balances?: { currency: string; net: string }[]; id: string; name: string; ownerId: string; members: { id: string; userId: string | null; contactId: string | null; offline: boolean; user: Person }[] };
@@ -141,7 +139,7 @@ function GroupDetails({ timezone, group, owner, viewerId, onChange, onBack }: {
         <p className="pg-muted">Your personal expenses and private lending records stay private.</p>
       </div>
     </section>
-    </div><div hidden={!visible("Expenses")}><GroupBills key={group.id} refreshKey={ledgerVersion} groupId={group.id} members={group.members} viewerId={viewerId} ownerId={group.ownerId} onBalances={setBalances}/></div>
+    </div><div hidden={!visible("Expenses")}><GroupBills groupName={group.name} key={group.id} refreshKey={ledgerVersion} groupId={group.id} members={group.members} viewerId={viewerId} ownerId={group.ownerId} onBalances={setBalances}/></div>
     {section === "Repayments" && <GroupSettlements groupId={group.id} viewerId={viewerId} timezone={timezone} refreshKey={ledgerVersion} onChanged={() => refreshLedger(version => version + 1)} />}
     {owner && visible("Members") && <details className="pg-panel pg-stack pg-add-member"><summary><h2><UserPlus size={18} aria-hidden="true"/>Add member</h2><span>{sent.filter(item => item.status === "PENDING").length > 0 ? `${sent.filter(item => item.status === "PENDING").length} pending` : "Invite or add someone"}</span><ChevronDown size={18} aria-hidden="true"/></summary><div className="pg-management-body">
       <div className="pg-between"><div className="pg-member-tabs" role="group" aria-label="Add member method"><button className="button button-outline" aria-pressed={memberMode === "username"} onClick={() => setMemberMode("username")}>Via username</button><button className="button button-outline" aria-pressed={memberMode === "people"} onClick={() => setMemberMode("people")}>From private People</button></div></div>
@@ -195,6 +193,7 @@ export default function Groups({ onBack, invites, startAdding, timezone }: { sta
   const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const {acknowledge, submitButton} = useSaveFeedback();
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
@@ -215,6 +214,7 @@ export default function Groups({ onBack, invites, startAdding, timezone }: { sta
     setBusy(true); setError(""); setNotice("");
     try {
       const result = await api<{ group: Group }>("/groups", { method: "POST", body: JSON.stringify({ ...draft, name: draft.name.trim() }) });
+      await acknowledge();
       setDraft(null); setSelectedId(result.group.id); setNotice("Group created. Invite your friends."); reload();
     } catch (err) { setError(message(err)); } finally { setBusy(false); }
   }
@@ -227,14 +227,14 @@ export default function Groups({ onBack, invites, startAdding, timezone }: { sta
   }
   const selected = data?.groups.find((group) => group.id === selectedId);
   const visible = data?.groups.filter((group) => group.name.toLowerCase().includes(search.toLowerCase())) ?? [];
-  return <main className="signed-in-page pg-page groups-refresh">
-    <header className="pg-between"><div className="brand"><BrandMark /><span>Paylet.</span></div><PageNavigation onBack={onBack} disabled={busy} beforeNavigate={() => !draft || window.confirm("Discard this unsaved group?")}/></header>
+  return <main className="workarea signed-in-page pg-page groups-refresh">
+    <PageNavigation onBack={onBack} disabled={busy} beforeNavigate={() => !draft || window.confirm("Discard this unsaved group?")}/>
     <div className="page-tools"><button className="button button-outline" disabled={busy || refreshing} aria-label="Refresh groups" aria-busy={refreshing} onClick={() => { manualRefresh.current = true; setRefreshing(true); reload(); }}><RefreshCw size={18} className={refreshing ? "spin" : ""} aria-hidden="true"/> <span className="pg-refresh-label">{refreshing ? "Refreshing…" : "Refresh"}</span></button></div>
     <SettlementNotifications disabled={busy || !!draft} onOpen={(groupId) => { setSelectedId(groupId); reload(); }}/>
     {error && !draft && <p className="pg-error" role="alert">{error}</p>}{notice && <p className="pg-success" role="status">{notice}</p>}
     {loadError && <div className="pg-error" role="alert">{loadError} <button className="button button-outline" onClick={reload}>Retry</button></div>}
     {loading ? <p role="status">Loading groups…</p> : selected && data ? <GroupDetails timezone={timezone} key={selected.id} group={selected} viewerId={data.viewerId} owner={selected.ownerId === data.viewerId} onChange={reload} onBack={() => setSelectedId(null)}/> : <>
-      <section className="pg-hero"><div><h1>Your groups</h1><p className="pg-muted">Split expenses and track what everyone owes.</p></div></section>
+      <section className="pg-hero"><div><small>Workspace</small><h1>Groups</h1><p className="pg-muted">Split expenses and track what everyone owes.</p></div></section>
       <div className="pg-stats"><div><strong>{data?.groups.length ?? "—"}</strong><span>Your groups</span></div><div><strong>{invites.loading ? "—" : invites.invitations.length}</strong><span>Pending invitations</span></div><div><strong>{data?.groups.filter((group) => group.ownerId === data.viewerId).length ?? "—"}</strong><span>Created by you</span></div></div>
       <div className="pg-workspace pg-gallery-workspace">
         <section className="pg-panel pg-directory" aria-label="Your group list">
@@ -242,7 +242,7 @@ export default function Groups({ onBack, invites, startAdding, timezone }: { sta
           <div className={`pg-group-gallery pg-gallery-${layout}`}>
 
             {visible.map((group) => <article className="pg-gallery-item" key={group.id}>
-              <button className="pg-group-tile" aria-label={`Open group ${group.name}`} disabled={busy || !!draft} onClick={() => { setSelectedId(group.id); setNotice(""); setError(""); }}>
+              <button className="pg-group-tile" aria-label={`Open group ${group.name}`} disabled={busy || !!draft} onClick={event => expandFrom(event.currentTarget, "group-card", () => { setSelectedId(group.id); setNotice(""); setError(""); })}>
                 <span className="pg-avatar pg-avatar-large" aria-hidden="true">{initials(group.name)}</span>
                 <span className="pg-tile-copy"><strong>{group.name}</strong><small className="group-member-count"><span className="group-face-stack" aria-hidden="true">{group.members.slice(0, 3).map(member => member.user && <MemberAvatar key={member.id} person={member.user}/>)}</span>{group.members.length} {group.members.length === 1 ? "member" : "members"}</small>
                   {group.balances?.map(({currency, net}) => <span className="group-net" key={currency}>
@@ -269,7 +269,7 @@ export default function Groups({ onBack, invites, startAdding, timezone }: { sta
       </div>
       {draft && <Modal title="Create a group" busy={busy} onClose={() => { setDraft(null); setError(""); }}>
         {error && <p className="pg-error" role="alert">{error}</p>}
-        <form onSubmit={create}><label htmlFor="pg-create">Group name</label><input id="pg-create" data-autofocus placeholder="Weekend plans, Roommates, Dinner…" maxLength={80} required disabled={busy} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })}/><div className="profile-actions"><button className="button button-green" disabled={busy || !draft.name.trim()}><Plus size={18} />{busy ? "Creating…" : "Create group"}</button><button type="button" className="button button-outline" disabled={busy} onClick={() => { setDraft(null); setError(""); }}>Cancel</button></div></form>
+        <form onSubmit={create}><label htmlFor="pg-create">Group name</label><input id="pg-create" data-autofocus placeholder="Weekend plans, Roommates, Dinner…" maxLength={80} required disabled={busy} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })}/><div className="profile-actions">{submitButton("Create group", busy, !draft.name.trim())}<button type="button" className="button button-outline" disabled={busy} onClick={() => { setDraft(null); setError(""); }}>Cancel</button></div></form>
       </Modal>}
     </>}
   </main>;

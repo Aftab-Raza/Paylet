@@ -1,0 +1,57 @@
+.brandbar .actions{gap:20px}
+.brandbar a:hover,.landing-footer a:hover{text-decoration:underline}
+.landing-skip{position:fixed;top:-200px;left:12px;padding:16px;z-index:10;background:white}
+.landing-skip:focus{top:10px}
+.landing-hero .floatcard{transition:translate var(--enter) var(--ease);animation:card-in .52s var(--ease) both}
+@keyframes card-in{from{opacity:0;translate:0 16px}}
+.floatcard:hover{translate:0 -5px}
+.landing-final-cta{height:300px;min-height:300px;padding:20px}
+.landing-questions summary,.landing-footer-main,.landing-footer nav,.testimonials-heading,.testimonial-card-top,.testimonial-author,.community-faces,.landing-community-count>span,.testimonial-rating>div{display:flex;align-items:center;flex-wrap:wrap;gap:14px}
+.landing-questions summary,.landing-footer-main,.testimonials-heading,.testimonial-card-top{justify-content:space-between}
+.landing-questions summary{flex-wrap:nowrap;list-style:none}
+.landing-questions details[open] svg{transform:rotate(45deg)}
+.landing-footer{background:var(--cocoa);color:white;padding:26px var(--edge)}
+.landing-footer .mark{--mark-core:var(--cocoa)}
+.landing-footer p,.landing-footer-bottom{font-size:13px;margin-top:12px;color:var(--line)}
+.landing-footer nav a,.brandbar .actions a{min-height:44px;align-content:center}
+.landing-community-count:empty{display:none}
+.testimonials-section{padding-block:28px}
+.testimonials-section>*+*{margin-top:22px}
+.testimonials-page{min-height:100dvh}
+.testimonials-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:var(--gap)}
+.testimonial-card,.testimonials-empty{display:flex;flex-direction:column;gap:16px;align-items:flex-start;border:1px solid var(--line);border-radius:var(--r);padding:22px;min-width:0}
+.testimonial-card-top{width:100%}
+.testimonial-card blockquote{margin:0;line-height:1.6;white-space:pre-line}
+.testimonial-author{margin-top:auto}
+.testimonial-author small{display:block}
+.testimonial-rating>div{gap:0}
+.testimonial-rating label{display:grid;place-items:center;width:44px;height:44px;cursor:pointer}
+.testimonial-rating input{position:absolute;opacity:0}
+.testimonial-rating label:focus-within{outline:2px solid var(--focus)}
+.star-selected{color:var(--focus)}
+.public-avatar{width:42px;height:42px;background:var(--metal);color:var(--ink);display:grid;place-items:center;border-radius:50%;overflow:hidden}
+.public-avatar img{width:100%;height:100%}
+.community-faces{gap:0;margin-left:8px}
+.community-faces .public-avatar{margin-left:-8px;border:2px solid white}
+.testimonial-actions,.logout-actions{margin-top:20px}
+.logout-actions{display:flex;gap:12px;justify-content:flex-end}
+.authpane .brand{--mark-core:white}
+.authform fieldset>label{display:block;margin-top:16px}
+.authform .button,.authform .google-button,.auth-home-link,.forgot-password-link{width:100%;margin-top:14px}
+.authform small,.auth-divider,.privacy-note{display:block;margin-top:8px;font-size:13px;color:var(--muted)}
+.auth-divider,.privacy-note{text-align:center}
+.password-field{position:relative}
+.password-field input{padding-right:48px}
+.password-toggle{position:absolute;right:3px;top:0;width:44px}
+.google-button svg{width:18px;height:18px}
+.authform .form-description{margin-bottom:16px}
+.authform .skeleton{margin-top:12px}
+@media(max-width:719px){
+ .brandbar .actions{gap:4px}
+ .brandbar .btn{font-size:13px}
+ .brandbar .brand{font-size:19px}
+ .brandbar .mark{width:22px;height:22px}
+ .landing-footer nav{font-size:14px}
+ .authpane>.between{gap:6px}
+ .authpane>.between .btn{padding-inline:10px}
+}

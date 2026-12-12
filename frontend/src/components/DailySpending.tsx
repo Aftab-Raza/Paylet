@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { dailyExpenseTotals, zeroExpenseTotal } from "../lib/dailyExpenseTotals";
-import { currencyLabel } from "../lib/currencyLabel";
+import { displayMoney } from "../lib/currencyLabel";
 
 type Entry = { date: string; amount: string; currency: string; voidedAt: string | null };
 type Props = { expenses: Entry[]; month: string; day: string; currency: string };
@@ -18,17 +18,23 @@ export default function DailySpending({ expenses, month, day, currency: preferre
     return { iso, date: shortDate.format(new Date(iso)), amount, value: Number(amount) };
   });
   const peak = Math.max(1, ...bars.map(bar => bar.value));
+  const period = dailyExpenseTotals(expenses.filter(e=>e.date>=bars[0].iso && e.date<=day).map(e=>({...e,date:day})),day);
+  const sum = period.find(t=>t.currency===currency) ?? zeroExpenseTotal(currency);
+  const [selected, setSelected] = useState("");
+  const active = bars.find(b=>b.iso===selected);
   return <section className="daily-spend">
-    <header><h2>Spending activity</h2>
-      {currencies.length > 1 && <select aria-label="Spending activity currency" value={currency} onChange={event => select(event.target.value)}>{currencies.map(code => <option key={code}>{code}</option>)}</select>}
-      <small className="week-range">{bars[0].iso === day ? bars[0].date : bars[0].date.split(" ")[0] + "–" + bars[bars.length - 1].date}</small>
-    </header>
-    <ul className="week-bars" aria-label={"Daily spending in " + currency}>
-      {bars.map(bar => <li key={bar.iso}>
-        <span className="week-value" title={currency + " " + bar.amount}>{currencyLabel(currency)}{bar.amount.replace(/\.0+$/, "")}</span>
-        <span className="week-bar" aria-hidden="true" style={{height: Math.max(2, 90 * bar.value / peak)}}/>
-        <time dateTime={bar.iso}>{bar.date}</time>
-      </li>)}
-    </ul>
+    <h3>Spending activity</h3>
+    <div className="figurehead">
+      <small>{active?.date ?? (bars[0].iso === day ? bars[0].date : bars[0].date.split(" ")[0] + "–" + bars[bars.length-1].date)}</small>
+      {currencies.length>1 && <select aria-label="Spending activity currency" value={currency} onChange={event=>select(event.target.value)}>{currencies.map(code=><option key={code}>{code}</option>)}</select>}
+    </div>
+    <div className="chartamt" aria-live="polite">{displayMoney(currency,active?.amount ?? sum.amount)}</div>
+    <div className="bars week-bars" aria-label={"Daily spending in "+currency}>
+      {bars.map(bar=><button key={bar.iso} className="bar" title={bar.date+" · "+currency+" "+bar.amount}
+        aria-label={bar.date+" · "+currency+" "+bar.amount} aria-pressed={selected===bar.iso} onClick={()=>setSelected(selected===bar.iso?"":bar.iso)}>
+        <span className="track"><i style={{height:bar.value/peak*100+"%"}}/></span>
+        <small>{new Date(bar.iso).toLocaleDateString("en",{weekday:"short",timeZone:"UTC"})}</small>
+      </button>)}
+    </div>
   </section>;
 }

@@ -1,6 +1,8 @@
+import { useSaveFeedback } from "../hooks/useSaveFeedback";
+import { useContext } from "react";
+import { Workspace } from "../lib/workspace";
 import PageNavigation from "./PageNavigation";
 import SharedPayments from "./SharedPayments";
-import BrandMark from "./BrandMark";
 import AlphabetAvatar from "./AlphabetAvatar";
 import { useSuccessToast } from "../lib/successToast";
 import { useEffect, useState } from "react";
@@ -9,10 +11,9 @@ import type { FormEvent } from "react";
 import { api } from "../lib/api";
 import LoanBook from "./LoanBook";
 import { useHistoryParam } from "../lib/navigation";
-import { Archive, RotateCcw, Pencil, Info, Check, Plus, RefreshCw, UserPlus } from "lucide-react";
+import { Archive, RotateCcw, Pencil, Info, Plus, RefreshCw, UserPlus } from "lucide-react";
 import Modal from "./Modal";
 import InvitePaylet from "./InvitePaylet";
-import "./people-cards.css";
 
 type PersonTotal = { currency: string; minorUnit: number; totalLent: string; totalBorrowed: string; owedToYou: string; youOwe: string };
 
@@ -58,6 +59,7 @@ export default function People({ onBack, startAdding }: Props) {
   const [linkingContactId, setLinkingContactId] = useState<string | null>(null);
   const [linkUsername, setLinkUsername] = useState("");
   const [loading, setLoading] = useState(true);
+  const {revision} = useContext(Workspace);
   const [refresh, setRefresh] = useState(0);
 
   const [query, setQuery] = useState("");
@@ -66,6 +68,7 @@ export default function People({ onBack, startAdding }: Props) {
   const [draft, setDraft] = useState<Draft | null>(() => startAdding ? { id: crypto.randomUUID(), name: "", nickname: "", notes: "", version: 1 } : null);
   const [editing, setEditing] = useState(false);
 
+  const {acknowledge, submitButton} = useSaveFeedback();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -97,7 +100,7 @@ export default function People({ onBack, startAdding }: Props) {
       });
 
     return () => controller.abort();
-  }, [refresh]);
+  }, [refresh, revision]);
 
   async function requestLink(contactId: string) {
     if (busy) return;
@@ -150,7 +153,7 @@ export default function People({ onBack, startAdding }: Props) {
     setError("");
     setNotice("");
 
-    window.scrollTo({ top: 0, behavior: "auto" });
+
   }
 
   function updateDraft(
@@ -189,6 +192,7 @@ export default function People({ onBack, startAdding }: Props) {
         }
       );
 
+      await acknowledge();
       setDraft(null);
       notifySuccess(editing ? "Contact updated." : "Contact added.");
       reload();
@@ -257,26 +261,21 @@ export default function People({ onBack, startAdding }: Props) {
     );
   }
   return (
-    <main className="signed-in-page people-page">
-      <header className="app-header"><span className="brand">
-          <BrandMark />
-          <span>Paylet.</span>
-        </span>
-        <PageNavigation onBack={onBack} disabled={busy} beforeNavigate={() => !draft || window.confirm("Leave without saving this contact?")}/>
-</header>
+    <main className="workarea signed-in-page people-page">
+      <PageNavigation onBack={onBack} disabled={busy} beforeNavigate={() => !draft || window.confirm("Leave without saving this contact?")}/>
 
       <section className="dashboard-page">
         <div className="dashboard-heading">
           <div>
 
-            <h1>People</h1>
+            <small>Workspace</small><h1>People</h1>
             <p className="form-description">
               Add someone without asking them to create an account.
             </p>
           </div>
 
           <div className="profile-actions">
-          <button className="button button-purple" disabled={busy} onClick={() => setShowInvite(true)}><UserPlus size={18} /> Invite to Paylet</button>
+
           <button
             type="button"
             className="button button-primary"
@@ -288,21 +287,13 @@ export default function People({ onBack, startAdding }: Props) {
           </div>
         </div>
 
-        {error && !draft && (
+        {error && !draft && !linkingContactId && (
           <p className="error-message" role="alert">{error}</p>
         )}
 
         {notice && (
           <p className="google-success" role="status">{notice}</p>
         )}
-
-        {linkRequests.length > 0 && <section className="profile-panel"><h2>Connection requests</h2>
-          {linkRequests.map((request) => <div className="pg-row" key={request.id}>
-            <div className="pg-grow"><strong>{request.owner.displayName} (@{request.owner.username}) wants to connect you with their record for {request.name}.</strong>
-              <p>{request.groups.length ? `Accepting also joins: ${request.groups.join(", ")}. You will see their group bill history.` : "No groups will be joined."} Their private money records and notes remain hidden unless shared individually.</p></div>
-            <div className="pg-actions"><button type="button" className="button button-green" disabled={busy} onClick={() => void respondToLink(request.id, "ACCEPT")}>Accept</button><button type="button" className="button button-outline" disabled={busy} onClick={() => void respondToLink(request.id, "DECLINE")}>Decline</button></div>
-          </div>)}
-        </section>}
 
         {draft && (
           <Modal title={editing ? "Edit contact" : "Add a person"} busy={busy} onClose={() => { setDraft(null); setError(""); }}>
@@ -354,12 +345,7 @@ export default function People({ onBack, startAdding }: Props) {
                 </small>
 
                 <div className="profile-actions">
-                  <button
-                    type="submit"
-                    className="button button-green"
-                  >
-                    <Check size={18} /> {busy ? "Saving…" : "Save contact"}
-                  </button>
+                  {submitButton("Save contact", busy)}
 
                   <button
                     type="button"
@@ -390,6 +376,7 @@ export default function People({ onBack, startAdding }: Props) {
         </Modal>}
         {showInvite && <InvitePaylet onClose={() => setShowInvite(false)} />}
 
+        <div className="people-columns"><section className="people-directory">
         <div className="people-toolbar">
           <div className="people-search">
             <label htmlFor="people-search">Search people</label>
@@ -464,11 +451,13 @@ export default function People({ onBack, startAdding }: Props) {
                   </div>
                   <div className="person-actions">
                   {!contact.linkedUser && !contact.isArchived && <div className="connection-card">
-                    {linkingContactId === contact.id ? <form onSubmit={(event) => { event.preventDefault(); void requestLink(contact.id); }}>
+                    {linkingContactId === contact.id ? <Modal title="Connect to Paylet" busy={busy} onClose={()=>setLinkingContactId(null)}>
+                      {error && <p role="alert">{error}</p>}
+                      <form onSubmit={(event) => { event.preventDefault(); void requestLink(contact.id); }}>
                       <label htmlFor={`link-${contact.id}`}>Their exact Paylet username</label>
                       <input id={`link-${contact.id}`} value={linkUsername} onChange={(event) => setLinkUsername(event.target.value)} maxLength={31} autoCapitalize="none" autoCorrect="off" spellCheck={false} required />
                       <div className="profile-actions"><button className="button button-purple" disabled={busy || linkUsername.trim().length < 3}>Send connection request</button><button type="button" className="button button-outline" onClick={() => setLinkingContactId(null)}>Cancel</button></div>
-                    </form> : <button type="button" className="button button-purple" disabled={busy} onClick={() => { setLinkingContactId(contact.id); setLinkUsername(""); }}>Connect to Paylet account</button>}
+                    </form></Modal> : <button type="button" className="button button-purple" disabled={busy} onClick={() => { setLinkingContactId(contact.id); setLinkUsername(""); }}>Connect to Paylet account</button>}
                   </div>}
 
                   <div className="profile-actions person-icon-actions">
@@ -482,8 +471,20 @@ export default function People({ onBack, startAdding }: Props) {
             </div>
           </>
         )}
+        </section>
+        <aside className="connections"><h2>Connections</h2>
+          <button className="button button-purple" disabled={busy} onClick={() => setShowInvite(true)}><UserPlus size={18} /> Invite to Paylet</button>
+        {linkRequests.length > 0 && <section className="profile-panel"><h2>Connection requests</h2>
+          {linkRequests.map((request) => <div className="pg-row" key={request.id}>
+            <div className="pg-grow"><strong>{request.owner.displayName} (@{request.owner.username}) wants to connect you with their record for {request.name}.</strong>
+              <p>{request.groups.length ? `Accepting also joins: ${request.groups.join(", ")}. You will see their group bill history.` : "No groups will be joined."} Their private money records and notes remain hidden unless shared individually.</p></div>
+            <div className="pg-actions"><button type="button" className="button button-green" disabled={busy} onClick={() => void respondToLink(request.id, "ACCEPT")}>Accept</button><button type="button" className="button button-outline" disabled={busy} onClick={() => void respondToLink(request.id, "DECLINE")}>Decline</button></div>
+          </div>)}
+        </section>}
+
+          <SharedPayments onUpdated={reload} refreshKey={refresh+revision}/>
+        </aside></div>
       </section>
-      <SharedPayments onUpdated={reload} refreshKey={refresh}/>
     </main>
   );
 }

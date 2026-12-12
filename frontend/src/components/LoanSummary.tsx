@@ -2,7 +2,7 @@ import { openScreen } from "../lib/navigation";
 import { createPortal } from "react-dom";
 import { zeroExpenseTotal } from "../lib/dailyExpenseTotals";
 import { useEffect, useState } from "react";
-import { currencyLabel } from "../lib/currencyLabel";
+import { currencyLabel, displayMoney } from "../lib/currencyLabel";
 import { api } from "../lib/api";
 import { ArrowDownLeft, ArrowUpRight, RefreshCw } from "lucide-react";
 
@@ -90,24 +90,25 @@ export default function LoanSummary({
     <section className="loan-summary-section">
       {metricsHost && defaultCurrency && createPortal((["owedToYou", "youOwe"] as const).map((field) => {
         const incoming = field === "owedToYou";
-        return <button className={"balance-metric " + (incoming ? "incoming" : "outgoing")} key={field} onClick={onOpenPeople}>
-          <p><span>{incoming ? "You are owed" : "You owe"}</span></p>
+        return <button className={"metric balance-metric " + (incoming ? "incoming" : "outgoing")} key={field} title="Across all dates" onClick={onOpenPeople}>
+          <div className="between"><small>{incoming ? "You are owed" : "You owe"}</small>{incoming?<ArrowDownLeft size={18}/>:<ArrowUpRight size={18}/>}</div>
           {!current || current.error ? <small>{current?.error ? "Unavailable" : "Loading…"}</small> :
-            current.totals.length ? current.totals.map(t => <strong key={t.currency}>{currencyLabel(t.currency)} {t[field]}</strong>) : <strong>{currencyLabel(defaultCurrency)} {zeroExpenseTotal(defaultCurrency).amount}</strong>}
-          <small>Across all dates</small>
+            current.totals.length ? current.totals.map(t => <strong key={t.currency}>{displayMoney(t.currency,t[field])}</strong>) : <strong>{currencyLabel(defaultCurrency)} {zeroExpenseTotal(defaultCurrency).amount}</strong>}
+
         </button>;
       }), metricsHost)}
-      <div className="loan-summary-heading">
+      <div className="loan-summary-heading between">
         <div>
           <h2>
             {contactId
               ? "Your totals with this person"
-              : "Lending & borrowing"}
+              : "People"}
           </h2>
 
           {contactId && <p>All recorded dates · Voided records excluded</p>}
         </div>
 
+        {!contactId && <button className="round" onClick={onOpenPeople} aria-label="All people"><ArrowUpRight size={18}/></button>}
         {(contactId || current?.error) && <button
           type="button"
           className="button button-outline"
@@ -126,11 +127,11 @@ export default function LoanSummary({
         const label = entry.kind === "ADVANCE"
           ? (lent ? "You lent" : "You borrowed")
           : (lent ? "Repayment received" : "You repaid");
-        return <button className="money-activity" key={entry.id}
+        return <button className="listrow money-activity" key={entry.id}
           onClick={() => openScreen("people", { person: entry.contactId })}>
-          <span aria-hidden="true" className="loan-initials">{entry.name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase()}</span>
+          <span aria-hidden="true" className="avatar loan-initials">{entry.name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase()}</span>
           <span className="loan-person">{entry.name}<small>{label} · {new Date(entry.date).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}</small></span>
-          <strong className={lent ? "lent-value" : "borrowed-value"}>{currencyLabel(entry.currency)}{entry.amount}</strong>
+          <strong className="end">{displayMoney(entry.currency,entry.amount)}</strong>
         </button>;
       })}
       {!current && (

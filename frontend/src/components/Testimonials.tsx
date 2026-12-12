@@ -4,7 +4,6 @@ import { api } from "../lib/api";
 import type { User } from "../lib/api";
 import Modal from "./Modal";
 import PublicAvatar from "./PublicAvatar";
-import "./testimonials.css";
 
 type Testimonial = { id: string; body: string; rating?: number | null; photoConsent?: boolean; createdAt: string; user: { displayName: string; memberSince?: string; avatarUrl?: string | null } };
 function ReviewCard({ item }: { item: Testimonial }) {

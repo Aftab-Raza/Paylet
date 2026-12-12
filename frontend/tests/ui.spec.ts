@@ -12,7 +12,7 @@ async function openExpenseActions(page: Page, purpose = "Lunch with friends") {
 async function openPageAction(page: Page, name: string | RegExp) {
   const pageNavigation = page.getByRole("navigation", { name: "Page navigation", exact: true });
   const backAction = typeof name === "string" ? ["Dashboard", "Back to dashboard", "People"].includes(name) : name.test("Dashboard");
-  if (backAction && await pageNavigation.count()) {
+  if (backAction && await pageNavigation.getByRole("button", {name:"Back",exact:true}).isVisible()) {
     await pageNavigation.getByRole("button", { name: "Back", exact: true }).click();
     return;
   }
@@ -152,12 +152,12 @@ test("expense modal saves the existing API contract and edit keeps the version",
   await page.getByLabel("Category", { exact: true }).selectOption("Travel");
   await page.getByRole("button", { name: "Save expense" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Bus ticket" })).toBeVisible();
+  await expect(page.getByLabel("Actions for Bus ticket").first()).toBeVisible();
   await expect(page.locator(".success-toast")).toContainText("Expense saved.");
   expect(writes[0]).toMatchObject({ method: "POST", path: "/expenses", body: { amount: "125.50", purpose: "Bus ticket", category: "Travel", currency: "INR" } });
   expect(writes[0].body.id).toEqual(expect.any(String));
   await openExpenseActions(page);
-  await page.getByRole("article").filter({ hasText: "Lunch with friends" }).getByRole("button", { name: "Edit", exact: true }).click();
+  await page.getByRole("dialog", { name: "Expense details" }).getByRole("button", { name: "Edit", exact: true }).click();
   await page.getByLabel("Amount", { exact: true }).fill("300");
   await page.getByRole("button", { name: "Save expense" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -544,21 +544,21 @@ for (const owner of [true, false]) {
     await expect(page.getByLabel("Who paid?")).toHaveAttribute("readonly", "");
     await expect(page.getByLabel("Who paid?")).toHaveValue("Aftab (You)");
     await page.getByLabel("Total amount").fill("100");
-    await page.getByLabel("Description", { exact: true }).fill("Dinner");
+    await page.getByLabel("Purpose", { exact: true }).fill("Dinner");
     await page.getByRole("button", { name: "Save shared expense" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.locator(".success-toast-left")).toContainText("Bill saved.");
     await expect(page.locator(".success-toast-left")).toHaveCount(0, { timeout: 5000 });
     if (owner) {
-      page.once("dialog", (dialog) => dialog.accept());
       await bill.getByRole("button", { name: "Delete", exact: true }).click();
+      await page.getByRole("dialog").getByRole("button",{name:"Delete bill"}).click();
       await expect(bill).toHaveCount(0);
       await page.getByLabel("Show deleted bills").check();
       await expect(bill).toBeVisible();
       await expect(bill.getByRole("button", { name: "Delete", exact: true })).toHaveCount(0);
     }
     await page.goBack();
-    await expect(page.getByRole("heading", { name: "Your groups", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Groups", exact: true })).toBeVisible();
     await page.goForward();
     await expect(page.getByRole("heading", { name: "Weekend", exact: true })).toBeVisible();
   });
@@ -793,7 +793,7 @@ test("AI text and photo previews require review and reuse the same ID on a faile
   await page.getByLabel("Describe an entry").fill("Spent 120 on canteen lunch");
   const trigger = page.getByRole("button", { name: "Review entry", exact: true });
   await trigger.click();
-  const popup = page.getByRole("dialog", { name: "Quick Add" });
+  const popup = page.getByRole("dialog", { name: /Quick Add|Review your entry/ });
   await expect(popup).toBeVisible();
   await expect(page.getByRole("button", { name: "Confirm and save" })).toBeDisabled();
   await page.getByLabel(/I checked the type/).check();
@@ -1004,13 +1004,14 @@ test("profile editor preserves drafts on failure, saves in a modal and shows a t
   await expect(toast).toContainText('Profile saved.');
   expect((await toast.boundingBox())!.y).toBeLessThan(30);
   await page.getByRole('button',{name:'Dismiss notification'}).click();
-  for(const theme of ['light','dark']) {
-    if(await page.locator('html').getAttribute('data-theme')!==theme) await page.getByRole('button',{name:`Switch to ${theme} mode`}).click();
+  for(const theme of ['light','dark'] as const) {
+    await page.emulateMedia({colorScheme:theme});
+    await expect(page.getByRole('button',{name:/Switch to .* mode/})).toHaveCount(0);
     for(const width of [320,768,1440]) {
       await page.setViewportSize({width,height:900});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-      await expect(page.locator('header').getByRole('button',{name:'Back',exact:true})).toBeVisible();
-      await expect(page.locator('header').getByRole('button',{name:'Forward',exact:true})).toBeVisible();
+      await expect(page.locator('.page-navigation').getByRole('button',{name:'Back',exact:true})).toBeVisible();
+      await expect(page.locator('.page-navigation').getByRole('button',{name:'Forward',exact:true})).toHaveCount(0);
       await expect(page.getByRole('button',{name:'Log out',exact:true})).toBeVisible();
       await expect(page.locator('.mobile-menu')).toHaveCount(0);
     }
@@ -1058,8 +1059,8 @@ test("avatar camera opens the picker, previews before upload, retries failures a
   await expect(page.locator('.success-toast-top')).toContainText('Profile photo saved.');
   await expect(page.locator('.avatar-preview img')).toBeVisible();
   await page.getByRole('button',{name:'Dismiss notification'}).click();
-  page.once("dialog", dialog => dialog.accept());
   await page.getByRole('button',{name:'Remove photo',exact:true}).click();
+  await page.getByRole("dialog",{name:"Remove profile photo?"}).getByRole("button",{name:"Remove photo"}).click();
   await expect(page.locator('.avatar-preview img')).toHaveCount(0);
   await expect(page.locator('.success-toast-top')).toContainText('Profile photo removed.');
   await page.getByRole('button',{name:'Dismiss notification'}).click();
@@ -1255,12 +1256,13 @@ test("Dashboard shortcuts use accessible blue accents in both themes", async ({ 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
 });
-test("solid logout dialog fits mobile in both themes with only two buttons", async ({ page }) => {
+test("solid logout dialog fits mobile under either system preference with only two buttons", async ({ page }) => {
   await mockApi(page);
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/?view=dashboard&screen=profile");
-  for (const theme of ["light", "dark"]) {
-    if (await page.locator("html").getAttribute("data-theme") !== theme) await page.getByRole("button", { name: `Switch to ${theme} mode` }).click();
+  for (const theme of ["light", "dark"] as const) {
+    await page.emulateMedia({colorScheme:theme});
+    await expect(page.getByRole("button",{name:/Switch to .* mode/})).toHaveCount(0);
     await openPageAction(page, "Log out");
     const dialog = page.getByRole("dialog", { name: "Log out of Paylet?" });
     await expect(dialog.getByRole("button")).toHaveCount(2);
@@ -1655,12 +1657,12 @@ test("custom category creation retries safely, reuses duplicates and persists in
 
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
   await page.reload();
-  await expect(page.locator(".expense-list")).toBeVisible();
+  await expect(page.locator(".expense-list:visible")).toBeVisible();
   await page.getByRole("button", { name: "Add expense", exact: true }).first().click();
   await expect(dialog.getByLabel("Category", { exact: true }).locator('option[value="Hostel fees"]')).toHaveCount(1);
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
-  for (const theme of ["light", "dark"]) {
-    if (await page.locator("html").getAttribute("data-theme") !== theme) await page.getByRole("button", { name: `Switch to ${theme} mode` }).click();
+  for (const theme of ["light", "dark"] as const) {
+    await page.emulateMedia({colorScheme:theme});
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
   }
@@ -1811,3 +1813,105 @@ test("overview settlement shortcut opens the selected group repayment view", asy
   await expect(page.getByText("No outstanding person-to-person amounts in this group.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Settings", exact: true })).toHaveCount(0);
 });
+
+test("monthly report keeps the month and shows success only after a refresh completes", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/?view=dashboard&screen=reports");
+  const picker = page.getByLabel("Report month");
+  await picker.fill("2025-09");
+  await expect(page.locator(".month-picker")).toHaveText("September");
+  const refresh = page.locator(".refresh-report");
+  await expect(refresh).toHaveText("Refresh");
+  const next = page.waitForRequest("**/api/reports/monthly?month=2025-09");
+  await refresh.click();
+  await next;
+  await expect(refresh).toHaveText("Refreshing");
+  await expect(refresh).toHaveText("Updated");
+  await expect(picker).toHaveValue("2025-09");
+  await page.route("**/api/reports/**", route => route.fulfill({status:503,json:{message:"Please try later"}}));
+  await refresh.click();
+  await expect(refresh).toHaveText("Retry");
+  await expect(page.getByRole("alert")).toContainText("Please try later");
+});
+
+test("group Quick Add opens the current group bill form even from Members", async ({ page }) => {
+  const writes = await mockApi(page);
+  const group = { id:"g1", name:"Trip", ownerId:user.id, members:[{id:"m1",userId:user.id,user},
+    {id:"m2",userId:"u2",user:{...user,id:"u2",displayName:"Mira"}}] };
+  await page.route("**/api/groups",route=>route.fulfill({json:{groups:[group],viewerId:user.id}}));
+  await page.route("**/api/groups/g1/bills",route=>route.fulfill({json:{bills:[],balances:[]}}));
+  await page.route("**/api/groups/g1/invitations",route=>route.fulfill({json:{invitations:[]}}));
+  await page.goto("/?view=dashboard&screen=groups&group=g1&groupSection=Members");
+  await expect(page.locator(".pg-add-expense")).toBeEnabled();
+  await page.keyboard.press("Control+k");
+  const dialog = page.getByRole("dialog",{name:"New shared expense"});
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("Trip");
+  await expect(dialog.getByLabel("Who paid?")).toHaveValue("Aftab (You)");
+  await dialog.getByLabel("Total amount").fill("250");
+  await expect(dialog.getByText("Split preview")).toBeVisible();
+  await expect(dialog).toContainText("125");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  expect(writes).toHaveLength(0);
+});
+
+test("person Quick Add manual fallback carries the note and needs fresh review after edits", async ({ page })=>{
+  const writes=await mockApi(page);
+  const contact={id:"c1",name:"Priya",version:3,isArchived:false};
+  await page.route("**/api/contacts",r=>r.fulfill({json:{contacts:[contact]}}));
+  await page.route("**/api/loans?**",r=>r.fulfill({json:{contact,entries:[],totals:[],sharedEntryIds:[]}}));
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/?view=dashboard&screen=people&person=c1");
+  await page.locator(".bottom").getByRole("button",{name:"Quick Add"}).click();
+  await page.locator("#ai-text").fill("Train fare");
+  await page.getByRole("button",{name:"Add manually"}).click();
+  const d=page.getByRole("dialog");
+  await expect(d.getByLabel("Purpose (optional)")).toHaveValue("Train fare");
+  await expect(d.getByRole("combobox",{name:"Person",exact:true})).toHaveValue("c1");
+  const value=d.getByLabel("Amount",{exact:true});
+  await value.fill("120");
+  await d.getByRole("checkbox").check();
+  const save=d.getByRole("button",{name:"Confirm and save"});
+  await expect(save).toBeEnabled();
+  await value.fill("130");
+  await expect(save).toBeDisabled();
+  expect(writes).toHaveLength(0);
+});
+
+for (const version of [1, 2]) {
+  test("Quick Add undo checks expense version " + version, async ({ page }) => {
+    await mockApi(page);
+    let savedId = "";
+    const voids: { path: string; version: number }[] = [];
+    await page.route("**/api/ai/confirm", route => {
+      savedId = route.request().postDataJSON().id;
+      return route.fulfill({ json: { receipt: { id: savedId, type: "EXPENSE", alreadySaved: false, contactId: null } } });
+    });
+    await page.route("**/api/expenses?**", route => route.fulfill({ json: {
+      expenses: savedId ? [{ ...initialExpense, id: savedId, version }] : [], totals: [], count: savedId ? 1 : 0
+    } }));
+    await page.route("**/api/expenses/*/void", route => {
+      voids.push({ path: new URL(route.request().url()).pathname, version: route.request().postDataJSON().version });
+      return route.fulfill({ json: {} });
+    });
+    await page.goto("/?view=dashboard");
+    await expect(page.getByLabel("Describe an entry")).toBeVisible();
+    await page.keyboard.press("Control+k");
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Add manually" }).click();
+    await dialog.getByLabel("Amount", { exact: true }).fill("10");
+    await dialog.getByRole("checkbox").check();
+    await dialog.getByRole("button", { name: "Confirm and save" }).click();
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    expect(voids).toHaveLength(0);
+    await dialog.getByRole("button", { name: "Undo entry" }).click();
+    if (version === 1) {
+      await expect(page.getByText("Entry removed from totals.")).toBeVisible();
+      expect(voids).toEqual([{ path: "/api/expenses/" + savedId + "/void", version: 1 }]);
+    } else {
+      await expect(dialog.getByRole("alert")).toContainText("This entry changed");
+      expect(voids).toHaveLength(0);
+    }
+  });
+}

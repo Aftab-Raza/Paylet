@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 import { useEffect, useSyncExternalStore } from "react";
 
 function normalizeLegacyQuickAdd() {
@@ -54,11 +55,12 @@ function subscribe(callback: () => void) {
 }
 function changeUrl(url: URL) {
   if (url.href === window.location.href) return;
-  if (window.history.state?.payletParent === url.href) { window.history.back(); return; }
+  const fromOverlay = Boolean(history.state?.payletModal);
+  if (!fromOverlay && window.history.state?.payletParent === url.href) { window.history.back(); return; }
   if (navigationGuard && !navigationGuard()) return;
   const index = (Number(window.history.state?.payletIndex) || 0) + 1;
   saveHistoryEnd(index);
-  window.history.pushState({ payletParent: window.location.href, payletIndex: index }, "", url);
+  window.history[fromOverlay ? "replaceState" : "pushState"]({ payletParent: window.location.href, payletIndex: index }, "", url);
   previousUrl = location.href;
   previousState = history.state;
   window.dispatchEvent(new Event(navigationEvent));
@@ -85,4 +87,18 @@ export function useHistoryParam(key: string): [string | null, (value: string | n
     if (next === null) url.searchParams.delete(key); else url.searchParams.set(key, next);
     changeUrl(url);
   }];
+}
+
+// Name only the element being opened, even when several copies of a row are visible.
+export function expandFrom(origin: HTMLElement, name: string, open: () => void) {
+  if (!document.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    open();
+    return;
+  }
+  origin.style.viewTransitionName = name;
+  const transition = document.startViewTransition(() => {
+    origin.style.viewTransitionName = "";
+    flushSync(open);
+  });
+  void transition.finished.finally(() => { origin.style.viewTransitionName = ""; });
 }
